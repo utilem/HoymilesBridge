@@ -1,0 +1,15 @@
+// Signing identifiers shared by all targets.
+//
+// To build with your own Apple Developer account, create `Local.xcconfig` next to this file
+// (it is ignored by git) and override the values there, e.g.:
+//
+//     DEVELOPMENT_TEAM = ABCDE12345
+//     BUNDLE_ID_PREFIX = com.yourdomain
+//
+// The prefix is used for all bundle IDs, the App Group `group.$(BUNDLE_ID_PREFIX).HoymilesBridge`
+// and the iCloud container `iCloud.$(BUNDLE_ID_PREFIX).HoymilesBridge`.
+
+DEVELOPMENT_TEAM =
+BUNDLE_ID_PREFIX = com.example
+
+#include? "Local.xcconfig"

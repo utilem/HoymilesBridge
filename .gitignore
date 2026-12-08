@@ -1,0 +1,7 @@
+.build/
+.swiftpm/
+xcuserdata/
+.DS_Store
+
+# Personal signing identifiers
+SolarBar/Config/Local.xcconfig

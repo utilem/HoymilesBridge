@@ -1,0 +1,351 @@
+import AppKit
+import Foundation
+import HAPKit
+import HoymilesKit
+import Observation
+import os
+import SolarStore
+import SwiftData
+import WidgetKit
+
+nonisolated enum Log {
+    static let subsystem = "local.hoymiles-bridge"
+    static let bridge = Logger(subsystem: subsystem, category: "bridge")
+    static let hap = Logger(subsystem: subsystem, category: "hap")
+    static let dtu = Logger(subsystem: subsystem, category: "dtu")
+}
+
+/// Runs the HomeKit light sensor (1 W = 1 lux), polls the DTU and stores today's
+/// power curve as a `DayRecord`.
+@MainActor
+@Observable
+final class BridgeService {
+    enum DTUStatus {
+        case connecting, online, offline
+    }
+
+    private static let hostKey = "dtuHost"
+    /// The curve is fetched instead of the live data at most this often while online.
+    private static let historyInterval: TimeInterval = 15 * 60
+
+    private(set) var dtuStatus = DTUStatus.connecting {
+        didSet { updateSleepPrevention() }
+    }
+    private(set) var power: Double?
+    private(set) var dailyEnergyWh: Int?
+    /// Lifetime energy of the inverter.
+    private(set) var totalEnergyWh: Int?
+    private(set) var lastUpdate: Date?
+    private(set) var lastHistoryFetch: Date?
+    private(set) var lastError: String?
+    /// Last live reading (PV ports, temperature, grid voltage); `nil` while the DTU is offline.
+    private(set) var realData: RealDataNew?
+    /// Today's stored curve extended by the live readings taken since the last curve fetch.
+    private(set) var todaySamples: [DayCurve.Sample] = []
+    /// Serial numbers and firmware versions; fetched once per polling session, kept while offline.
+    private(set) var deviceInformation: DeviceInformation?
+    private(set) var isHomeKitRunning = false
+    /// Only set while the accessory is not paired with the Home app.
+    private(set) var setupCode: String?
+
+    var host: String {
+        didSet {
+            guard host != oldValue else { return }
+            UserDefaults.standard.set(host, forKey: Self.hostKey)
+            startPolling()
+        }
+    }
+
+    let modelContainer: ModelContainer
+    private var server: HAPServer?
+    private let liveServer = LiveServer()
+    private var pollingTask: Task<Void, Never>?
+    private var needsInformation = true
+    private var sleepActivity: (any NSObjectProtocol)?
+    private var wakeObservation: NotificationCenter.ObservationToken?
+
+    init() {
+        host = UserDefaults.standard.string(forKey: Self.hostKey) ?? ""
+        modelContainer = Self.makeModelContainer()
+        loadTodayCurve()
+        updateSleepPrevention()
+        liveServer.start()
+        wakeObservation = NSWorkspace.shared.notificationCenter.addObserver(
+            of: NSWorkspace.shared, for: .didWake
+        ) { [weak self] _ in
+            Log.bridge.notice("System woke up – polling the DTU right away")
+            self?.startPolling()
+        }
+        Task {
+            await startHomeKit()
+            startPolling()
+        }
+        Task { await CloudKitDiagnostics.logDayRecords() }
+    }
+
+    // MARK: - HomeKit
+
+    private func startHomeKit() async {
+        // Same file as the former `hoymiles-bridge` LaunchAgent, so the existing pairing is kept.
+        let storage = HAPStorage(applicationName: "HoymilesBridge")
+        do {
+            var state = try storage.loadOrCreate()
+            try storage.save(state)
+            state.database = .lightSensor(
+                name: "Balkonkraftwerk", manufacturer: "Hoymiles", model: "HMS-W-2T",
+                serialNumber: state.identity.deviceID, firmwareRevision: "1.0.8"
+            )
+            let setupCode = state.setupCode.description
+
+            let server = HAPServer(
+                state: state,
+                advertisement: HAPAdvertisement(name: "Balkonkraftwerk", model: "HMS-W-2T"),
+                onStateChanged: { [weak self] newState in
+                    do {
+                        try storage.save(newState)
+                    } catch {
+                        Log.bridge.error("Saving state failed: \(String(describing: error), privacy: .public)")
+                    }
+                    let code = newState.isPaired ? nil : setupCode
+                    Task { @MainActor in self?.setupCode = code }
+                },
+                log: { line in Log.hap.info("\(line, privacy: .public)") }
+            )
+            try await server.start()
+            self.server = server
+            self.setupCode = state.isPaired ? nil : setupCode
+            isHomeKitRunning = true
+            Log.bridge.notice("HomeKit bridge running on port 51826, DTU \(self.host, privacy: .public)")
+        } catch {
+            lastError = "HomeKit: \(error)"
+            Log.bridge.error("HomeKit startup failed: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    private func publish(watts: Double) async {
+        await server?.setValue(HAPAccessoryDatabase.lightLevel(lux: watts), for: HAPAccessoryDatabase.lightLevelID)
+    }
+
+    /// Pushes the current state to iPhones connected via Bonjour.
+    private func publishLiveSnapshot() {
+        liveServer.publish(LiveSnapshot(
+            date: lastUpdate ?? .now, isOnline: dtuStatus == .online, power: power ?? 0,
+            dailyEnergyWh: dailyEnergyWh ?? 0, totalEnergyWh: totalEnergyWh,
+            realData: realData, samples: todaySamples
+        ))
+    }
+
+    // MARK: - DTU polling
+
+    private func startPolling() {
+        pollingTask?.cancel()
+        guard !host.isEmpty else {
+            dtuStatus = .offline
+            return
+        }
+        dtuStatus = .connecting
+        lastHistoryFetch = nil
+        needsInformation = true
+        let client = DTUClient(host: host)
+        pollingTask = Task { await poll(client) }
+    }
+
+    private func poll(_ client: DTUClient) async {
+        var schedule = PollingSchedule()
+        while !Task.isCancelled {
+            do {
+                // One request per cycle: when the curve is due it replaces the live data,
+                // because its last sample and daily energy carry the same information.
+                if isHistoryDue {
+                    try await fetchHistory(client)
+                } else if needsInformation, realData != nil {
+                    // Attempted only once per session, so a decoding problem cannot block the live data.
+                    // Waits for the first live reading, since the firmware versions only show up in Details.
+                    needsInformation = false
+                    try await fetchInformation(client)
+                } else {
+                    let data = try await client.realData()
+                    guard !Task.isCancelled else { return }
+                    update(power: data.power, dailyEnergyWh: Int(data.dtuDailyEnergy))
+                    realData = data
+                    let portsTotal = data.pvPorts.reduce(0) { $0 + Int($1.energyTotal) }
+                    if portsTotal > 0 { totalEnergyWh = portsTotal }
+                    appendLiveSample(power: data.power)
+                    Log.dtu.info("\(String(format: "%7.1f W", data.power), privacy: .public)")
+                }
+                if schedule.isOffline { Log.dtu.notice("DTU reachable again") }
+                schedule.recordSuccess()
+                dtuStatus = .online
+                lastError = nil
+                await publish(watts: power ?? 0)
+                publishLiveSnapshot()
+            } catch {
+                guard !Task.isCancelled else { return }
+                // At night the DTU has no power; after a few failures report 0 W and poll less often.
+                if schedule.recordFailure() {
+                    Log.dtu.notice("DTU offline – reporting 0 W")
+                    dtuStatus = .offline
+                    power = 0
+                    realData = nil
+                    lastHistoryFetch = nil
+                    await publish(watts: 0)
+                    publishLiveSnapshot()
+                } else if !schedule.isOffline {
+                    lastError = "\(error)"
+                    Log.dtu.error("Error: \(String(describing: error), privacy: .public)")
+                }
+            }
+            do {
+                try await Task.sleep(for: schedule.nextDelay)
+            } catch {
+                return
+            }
+        }
+    }
+
+    private var isHistoryDue: Bool {
+        guard let lastHistoryFetch else { return true }
+        return Date.now.timeIntervalSince(lastHistoryFetch) >= Self.historyInterval
+    }
+
+    private func fetchHistory(_ client: DTUClient) async throws {
+        let history = try await client.histPower()
+        guard !Task.isCancelled else { return }
+        lastHistoryFetch = .now
+        update(power: history.relativePower, dailyEnergyWh: Int(history.dailyEnergy))
+        if history.totalEnergy > 0 { totalEnergyWh = Int(history.totalEnergy) }
+
+        let curve = DayCurve(history)
+        guard !curve.deciwatts.isEmpty else { return }
+        todaySamples = Calendar.current.isDateInToday(curve.end) ? curve.samples : []
+        do {
+            let context = modelContainer.mainContext
+            let record = try context.upsert(curve)
+            try context.save()
+            WidgetCenter.shared.reloadAllTimelines()
+            Log.dtu.notice("Stored \(record.sampleCount) samples for \(record.day, privacy: .public)")
+        } catch {
+            lastError = "Store: \(error)"
+            Log.bridge.error("Storing the day curve failed: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    private func fetchInformation(_ client: DTUClient) async throws {
+        let info = try await client.information()
+        guard !Task.isCancelled else { return }
+        deviceInformation = info
+        let inverters = info.inverters
+            .map { "\($0.serialNumberHex) \($0.softwareVersion)/\($0.hardwareVersion)" }
+            .joined(separator: ", ")
+        Log.dtu.notice("DTU \(info.dtuSerialNumber, privacy: .public) \(info.dtu.softwareVersion, privacy: .public)/\(info.dtu.hardwareVersion, privacy: .public), inverters: \(inverters, privacy: .public)")
+    }
+
+    private func update(power: Double, dailyEnergyWh: Int) {
+        self.power = power
+        self.dailyEnergyWh = dailyEnergyWh
+        lastUpdate = .now
+    }
+
+    private func appendLiveSample(power: Double) {
+        let now = Date.now
+        if let first = todaySamples.first, !Calendar.current.isDate(first.date, inSameDayAs: now) {
+            todaySamples = []
+        }
+        todaySamples.append(DayCurve.Sample(date: now, power: power))
+    }
+
+    /// Shows the stored curve and lifetime energy right after launch, before the first curve fetch.
+    private func loadTodayCurve() {
+        do {
+            let context = modelContainer.mainContext
+            let day = DayRecord.dayKey(for: .now)
+            todaySamples = try context.dayRecord(for: day)?.curve.samples ?? []
+            var latest = FetchDescriptor<DayRecord>(sortBy: [SortDescriptor(\.day, order: .reverse)])
+            latest.fetchLimit = 1
+            if let record = try context.fetch(latest).first, record.totalEnergyWh > 0 {
+                totalEnergyWh = record.totalEnergyWh
+            }
+        } catch {
+            Log.bridge.error("Loading today's curve failed: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    // MARK: - Sleep
+
+    /// Keeps the Mac from idle-sleeping while the inverter produces, so the curve is captured until
+    /// dusk. Also held while connecting, so a scheduled wake (`pmset repeat`) lasts until the first
+    /// request has either succeeded or the DTU counts as offline.
+    private func updateSleepPrevention() {
+        let shouldPrevent = dtuStatus != .offline
+        if shouldPrevent, sleepActivity == nil {
+            sleepActivity = ProcessInfo.processInfo.beginActivity(
+                options: .idleSystemSleepDisabled,
+                reason: "Recording the balcony solar power curve"
+            )
+            Log.bridge.notice("Preventing idle sleep")
+        } else if !shouldPrevent, let activity = sleepActivity {
+            ProcessInfo.processInfo.endActivity(activity)
+            sleepActivity = nil
+            Log.bridge.notice("Allowing idle sleep")
+        }
+    }
+
+    // MARK: - Persistence
+
+    /// Pre-CloudKit store next to `accessory.json`; imported once and kept as a backup.
+    private static let legacyStoreURL = URL.applicationSupportDirectory
+        .appending(path: "HoymilesBridge/SolarStore.store")
+    private static let legacyImportedKey = "legacyStoreImported"
+
+    /// Shared App Group store synced via CloudKit; falls back to local-only, then to memory.
+    private static func makeModelContainer() -> ModelContainer {
+        let container: ModelContainer
+        do {
+            container = try SolarStoreContainer.make(syncsWithCloudKit: true)
+        } catch {
+            Log.bridge.error("Opening the CloudKit store failed: \(String(describing: error), privacy: .public)")
+            do {
+                container = try SolarStoreContainer.make(syncsWithCloudKit: false)
+            } catch {
+                Log.bridge.error("Opening the store failed, using memory only: \(String(describing: error), privacy: .public)")
+                // Creating an in-memory container for a valid model does not fail in practice.
+                return try! ModelContainer(for: DayRecord.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+            }
+        }
+        importLegacyStore(into: container)
+        do {
+            let context = container.mainContext
+            let deleted = try context.deduplicateDayRecords()
+            if deleted > 0 {
+                try context.save()
+                Log.bridge.notice("Removed \(deleted) duplicate day records")
+            }
+        } catch {
+            Log.bridge.error("Deduplicating day records failed: \(String(describing: error), privacy: .public)")
+        }
+        return container
+    }
+
+    /// Copies the records into the shared store as new objects, so CloudKit exports them.
+    private static func importLegacyStore(into container: ModelContainer) {
+        guard !UserDefaults.standard.bool(forKey: legacyImportedKey),
+              FileManager.default.fileExists(atPath: legacyStoreURL.path(percentEncoded: false))
+        else { return }
+        do {
+            let legacy = try ModelContainer(
+                for: DayRecord.self,
+                configurations: ModelConfiguration(url: legacyStoreURL, cloudKitDatabase: .none)
+            )
+            let records = try ModelContext(legacy).fetch(FetchDescriptor<DayRecord>())
+            let context = container.mainContext
+            for record in records where record.sampleCount > 0 {
+                try context.upsert(record.curve, now: record.updatedAt)
+            }
+            try context.save()
+            UserDefaults.standard.set(true, forKey: legacyImportedKey)
+            Log.bridge.notice("Imported \(records.count) day records from the local store")
+        } catch {
+            Log.bridge.error("Importing the local store failed: \(String(describing: error), privacy: .public)")
+        }
+    }
+}
