@@ -144,6 +144,17 @@ sudo pmset repeat cancel                           # remove it
 pmset -g assertions | grep -i solarbar             # check the sleep assertion
 ```
 
+After waking from sleep, macOS sometimes never runs Core Data's CloudKit export task while the
+menu bar app stays in the background: the curve is still stored locally every 15 minutes, but
+not uploaded. On the iPhone this is easy to miss, because in the local network *Today* shows the
+live values from the Mac. SolarBar logs "CloudKit export stalled" when a save is not exported
+within five minutes, and "CloudKit export resumed" once it is. Opening any SolarBar window (e.g.
+*History*) activates the app and gets the export going again.
+
+```sh
+log show --last 3d --predicate 'subsystem == "local.hoymiles-bridge" AND eventMessage CONTAINS "CloudKit export"'
+```
+
 ## SolarBar iOS
 
 The `SolarBar iOS` target in the same Xcode project shows the data on the iPhone. It has no
@@ -195,6 +206,10 @@ The watch app is a companion of the iOS app but runs independently: it syncs the
 container itself and shows today's yield, last value, curve, peak and lifetime energy. Like the
 iPhone it never writes curves and only merges duplicates. Watch background imports are rarer
 than on the iPhone, so the watch is usually a bit behind.
+
+While today's record is missing, the watch shows the time of the last CloudKit import in this
+session, the number of locally stored days, the latest stored day and the iCloud account status.
+If imports arrive but the latest day stays at yesterday, the Mac has not uploaded today's curve.
 
 ## Widgets
 
