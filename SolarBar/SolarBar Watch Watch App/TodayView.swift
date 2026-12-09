@@ -1,3 +1,4 @@
+import CloudKit
 import SolarStore
 import SolarUI
 import SwiftData
@@ -22,7 +23,7 @@ struct TodayView: View {
         if let record {
             content(record)
         } else {
-            ContentUnavailableView("No data for today yet", systemImage: "sun.horizon")
+            SyncStatusView(lastImport: lastImport)
         }
     }
 
@@ -53,6 +54,52 @@ struct TodayView: View {
                 }
             }
             .monospacedDigit()
+        }
+    }
+}
+
+/// Shown while today's record is missing, to tell "nothing imported" from "imports arrive but are stale".
+private struct SyncStatusView: View {
+    let lastImport: Date?
+    @Environment(\.modelContext) private var context
+    @State private var localDays = 0
+    @State private var latestDay: String?
+    @State private var account: String?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                Label("No data for today yet", systemImage: "sun.horizon")
+                    .font(.headline)
+                Divider()
+                LabeledContent("Synced", value: lastImport?.formatted(date: .omitted, time: .shortened) ?? String(localized: "Not yet"))
+                LabeledContent("Local days", value: localDays.formatted())
+                LabeledContent("Latest day", value: latestDay ?? "–")
+                LabeledContent("iCloud", value: account ?? "…")
+            }
+            .font(.footnote)
+        }
+        .task(id: lastImport) { await refresh() }
+    }
+
+    private func refresh() async {
+        localDays = (try? context.fetchCount(FetchDescriptor<DayRecord>())) ?? 0
+        var latest = FetchDescriptor<DayRecord>(sortBy: [SortDescriptor(\.day, order: .reverse)])
+        latest.fetchLimit = 1
+        latest.propertiesToFetch = [\.day]
+        latestDay = (try? context.fetch(latest))?.first?.day
+        do {
+            let status = try await CKContainer(identifier: SolarStoreContainer.cloudKitContainerIdentifier).accountStatus()
+            account = switch status {
+            case .available: String(localized: "Available")
+            case .noAccount: String(localized: "No account")
+            case .restricted: String(localized: "Restricted")
+            case .temporarilyUnavailable: String(localized: "Temporarily unavailable")
+            case .couldNotDetermine: String(localized: "Unknown")
+            @unknown default: String(localized: "Unknown")
+            }
+        } catch {
+            account = error.localizedDescription
         }
     }
 }

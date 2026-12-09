@@ -1,4 +1,5 @@
 import AppKit
+import CoreData
 import Foundation
 import HAPKit
 import HoymilesKit
@@ -63,6 +64,10 @@ final class BridgeService {
     private var needsInformation = true
     private var sleepActivity: (any NSObjectProtocol)?
     private var wakeObservation: NotificationCenter.ObservationToken?
+    private var exportObservation: Task<Void, Never>?
+    /// Runs from the first save not yet followed by a CloudKit export until the next export.
+    private var exportWatchdog: Task<Void, Never>?
+    private var isExportStalled = false
 
     init() {
         host = UserDefaults.standard.string(forKey: Self.hostKey) ?? ""
@@ -81,6 +86,7 @@ final class BridgeService {
             startPolling()
         }
         Task { await CloudKitDiagnostics.logDayRecords() }
+        exportObservation = Task { [weak self] in await self?.observeExports() }
     }
 
     // MARK: - HomeKit
@@ -222,6 +228,7 @@ final class BridgeService {
             let context = modelContainer.mainContext
             let record = try context.upsert(curve)
             try context.save()
+            armExportWatchdog()
             WidgetCenter.shared.reloadAllTimelines()
             Log.dtu.notice("Stored \(record.sampleCount) samples for \(record.day, privacy: .public)")
         } catch {
@@ -324,6 +331,49 @@ final class BridgeService {
             Log.bridge.error("Deduplicating day records failed: \(String(describing: error), privacy: .public)")
         }
         return container
+    }
+
+    // MARK: - CloudKit export watchdog
+
+    /// After waking from sleep, the system scheduler sometimes never runs Core Data's CloudKit export
+    /// task while the menu bar app stays in the background, so the curve silently stops syncing.
+    private static let exportTimeout: Duration = .seconds(5 * 60)
+
+    private func armExportWatchdog() {
+        guard exportWatchdog == nil else { return }
+        let savedAt = Date.now
+        exportWatchdog = Task { [weak self] in
+            do {
+                try await Task.sleep(for: Self.exportTimeout)
+            } catch {
+                return
+            }
+            guard let self, !isExportStalled else { return }
+            isExportStalled = true
+            Log.bridge.error(
+                "CloudKit export stalled: nothing exported since the save at \(savedAt.formatted(date: .omitted, time: .standard), privacy: .public)"
+            )
+        }
+    }
+
+    private func observeExports() async {
+        let events = NotificationCenter.default.notifications(named: NSPersistentCloudKitContainer.eventChangedNotification)
+        for await notification in events {
+            guard let event = notification.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey]
+                    as? NSPersistentCloudKitContainer.Event,
+                  event.type == .export, event.endDate != nil
+            else { continue }
+            if let error = event.error {
+                Log.bridge.error("CloudKit export failed: \(String(describing: error), privacy: .public)")
+                continue
+            }
+            exportWatchdog?.cancel()
+            exportWatchdog = nil
+            if isExportStalled {
+                isExportStalled = false
+                Log.bridge.notice("CloudKit export resumed")
+            }
+        }
     }
 
     /// Copies the records into the shared store as new objects, so CloudKit exports them.

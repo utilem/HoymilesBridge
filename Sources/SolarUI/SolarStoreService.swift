@@ -55,6 +55,7 @@ public final class SolarStoreService {
                 continue
             }
             lastImport = endDate
+            Self.log.notice("CloudKit import finished")
             deduplicate()
             WidgetCenter.shared.reloadAllTimelines()
         }

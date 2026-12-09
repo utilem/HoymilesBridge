@@ -155,7 +155,7 @@ public struct PowerCurveChart: View {
         let shown = forecast.enumerated().filter { $0.offset % step == 0 }.map(\.element)
         return ForEach(shown) { hour in
             if let x = proxy.position(forX: hour.date.addingTimeInterval(Self.hour * Double(step) / 2)) {
-                if #available(iOS 26.0, *), #available(macOS 26.0, *) {
+                if #available(iOS 26.0, *), #available(macOS 26.0, *), #available(watchOS 26.0, *) {
                         Image(systemName: hour.symbolName + ".fill")
                             .symbolRenderingMode(.multicolor)
                             .symbolColorRenderingMode(.gradient)

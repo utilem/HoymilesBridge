@@ -34,6 +34,9 @@
         }
       }
     },
+    "Available" : {
+
+    },
     "Balcony Solar" : {
       "localizations" : {
         "de" : {
@@ -134,6 +137,9 @@
         }
       }
     },
+    "iCloud" : {
+
+    },
     "Inverter firmware" : {
       "localizations" : {
         "de" : {
@@ -173,6 +179,9 @@
           }
         }
       }
+    },
+    "Latest day" : {
+
     },
     "Latitude" : {
       "localizations" : {
@@ -214,6 +223,9 @@
         }
       }
     },
+    "Local days" : {
+
+    },
     "Location access denied – allow SolarBar in System Settings › Privacy & Security › Location Services." : {
       "localizations" : {
         "de" : {
@@ -254,6 +266,9 @@
         }
       }
     },
+    "No account" : {
+
+    },
     "No data for today yet" : {
       "localizations" : {
         "de" : {
@@ -283,6 +298,9 @@
           }
         }
       }
+    },
+    "Not yet" : {
+
     },
     "Offline" : {
       "localizations" : {
@@ -365,6 +383,9 @@
         }
       }
     },
+    "Restricted" : {
+
+    },
     "Serial number %@, hardware %@" : {
       "localizations" : {
         "de" : {
@@ -431,6 +452,9 @@
         }
       }
     },
+    "Temporarily unavailable" : {
+
+    },
     "Today" : {
       "localizations" : {
         "de" : {
@@ -440,6 +464,9 @@
           }
         }
       }
+    },
+    "Unknown" : {
+
     },
     "Updated %@" : {
       "localizations" : {
