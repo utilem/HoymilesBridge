@@ -335,9 +335,13 @@ final class BridgeService {
 
     // MARK: - CloudKit export watchdog
 
-    /// After waking from sleep, the system scheduler sometimes never runs Core Data's CloudKit export
-    /// task while the menu bar app stays in the background, so the curve silently stops syncing.
+    /// The system scheduler sometimes stops running Core Data's CloudKit export task while the menu
+    /// bar app stays in the background (also while awake), so the curve silently stops syncing.
+    /// A relaunch in the background exports right away.
     private static let exportTimeout: Duration = .seconds(5 * 60)
+    /// Prevents a relaunch loop in case a relaunch does not help.
+    private static let minimumRelaunchInterval: TimeInterval = 60 * 60
+    private static let lastRelaunchKey = "lastExportRelaunch"
 
     private func armExportWatchdog() {
         guard exportWatchdog == nil else { return }
@@ -348,12 +352,42 @@ final class BridgeService {
             } catch {
                 return
             }
-            guard let self, !isExportStalled else { return }
-            isExportStalled = true
-            Log.bridge.error(
-                "CloudKit export stalled: nothing exported since the save at \(savedAt.formatted(date: .omitted, time: .standard), privacy: .public)"
-            )
+            guard let self else { return }
+            // The next save arms a new watchdog, so a suppressed relaunch is retried later.
+            exportWatchdog = nil
+            if !isExportStalled {
+                isExportStalled = true
+                Log.bridge.error(
+                    "CloudKit export stalled: nothing exported since the save at \(savedAt.formatted(date: .omitted, time: .standard), privacy: .public)"
+                )
+            }
+            relaunchToRestartExport()
         }
+    }
+
+    private func relaunchToRestartExport() {
+        let defaults = UserDefaults.standard
+        if let last = defaults.object(forKey: Self.lastRelaunchKey) as? Date,
+           Date.now.timeIntervalSince(last) < Self.minimumRelaunchInterval {
+            return
+        }
+        // Waits until this process has exited, so the new instance can bind the HAP port;
+        // `open -g` keeps it in the background.
+        let helper = Process()
+        helper.executableURL = URL(filePath: "/bin/sh")
+        helper.arguments = [
+            "-c", "while kill -0 \"$1\" 2>/dev/null; do sleep 0.5; done; exec /usr/bin/open -g \"$2\"",
+            "sh", String(ProcessInfo.processInfo.processIdentifier), Bundle.main.bundlePath,
+        ]
+        do {
+            try helper.run()
+        } catch {
+            Log.bridge.error("Relaunching failed: \(String(describing: error), privacy: .public)")
+            return
+        }
+        defaults.set(Date.now, forKey: Self.lastRelaunchKey)
+        Log.bridge.notice("Relaunching to restart the CloudKit export")
+        NSApplication.shared.terminate(nil)
     }
 
     private func observeExports() async {

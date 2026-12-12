@@ -144,15 +144,17 @@ sudo pmset repeat cancel                           # remove it
 pmset -g assertions | grep -i solarbar             # check the sleep assertion
 ```
 
-After waking from sleep, macOS sometimes never runs Core Data's CloudKit export task while the
-menu bar app stays in the background: the curve is still stored locally every 15 minutes, but
-not uploaded. On the iPhone this is easy to miss, because in the local network *Today* shows the
-live values from the Mac. SolarBar logs "CloudKit export stalled" when a save is not exported
-within five minutes, and "CloudKit export resumed" once it is. Opening any SolarBar window (e.g.
-*History*) activates the app and gets the export going again.
+macOS sometimes stops running Core Data's CloudKit export task while the menu bar app stays in
+the background, even while the Mac is awake: the curve is still stored locally every 15 minutes,
+but not uploaded. On the iPhone this is easy to miss, because in the local network *Today* shows the
+live values from the Mac. Activating the app gets the export going again, and so does a relaunch
+in the background. SolarBar therefore logs "CloudKit export stalled" when a save is not exported
+within five minutes and relaunches itself in the background ("Relaunching to restart the
+CloudKit export"), at most once per hour; the HomeKit sensor is unreachable for a few seconds.
 
 ```sh
 log show --last 3d --predicate 'subsystem == "local.hoymiles-bridge" AND eventMessage CONTAINS "CloudKit export"'
+log show --last 3d --predicate 'process == "SolarBar" AND eventMessage CONTAINS "Finished export"'
 ```
 
 ## SolarBar iOS
