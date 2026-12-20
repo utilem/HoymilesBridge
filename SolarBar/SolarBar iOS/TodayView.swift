@@ -9,6 +9,7 @@ struct TodayView: View {
     let lastImport: Date?
     let liveClient: LiveClient
     @Query private var records: [DayRecord]
+    @State private var showsInverter = false
 #if WEATHERKIT
     @AppStorage("showsWeather") private var showsWeather = true
     @State private var weather = WeatherForecastService()
@@ -45,6 +46,18 @@ struct TodayView: View {
                     Text("SolarBar on the Mac uploads the power curve every 15 minutes while the inverter is online.")
                 }
             }
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button {
+                    showsInverter = true
+                } label: {
+                    Label("Inverter", systemImage: "info.circle")
+                }
+            }
+        }
+        .sheet(isPresented: $showsInverter) {
+            InverterView()
         }
 #if WEATHERKIT
         .toolbar {

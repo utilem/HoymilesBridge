@@ -6,6 +6,7 @@ import HoymilesKit
 import Observation
 import os
 import SolarStore
+import SolarUI
 import SwiftData
 import WidgetKit
 
@@ -53,6 +54,7 @@ final class BridgeService {
         didSet {
             guard host != oldValue else { return }
             UserDefaults.standard.set(host, forKey: Self.hostKey)
+            SharedDTUAddress.publish(host)
             startPolling()
         }
     }
@@ -70,7 +72,10 @@ final class BridgeService {
     private var isExportStalled = false
 
     init() {
-        host = UserDefaults.standard.string(forKey: Self.hostKey) ?? ""
+        let storedHost = UserDefaults.standard.string(forKey: Self.hostKey) ?? ""
+        host = storedHost
+        // Also shares addresses set before the iPhone could read them.
+        if !storedHost.isEmpty { SharedDTUAddress.publish(storedHost) }
         modelContainer = Self.makeModelContainer()
         loadTodayCurve()
         updateSleepPrevention()

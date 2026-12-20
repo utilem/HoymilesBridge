@@ -34,8 +34,35 @@
         }
       }
     },
+    "Access point" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Access Point"
+          }
+        }
+      }
+    },
+    "Address" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse"
+          }
+        }
+      }
+    },
     "Available" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verfügbar"
+          }
+        }
+      }
     },
     "Balcony Solar" : {
       "localizations" : {
@@ -77,6 +104,26 @@
         }
       }
     },
+    "Done" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fertig"
+          }
+        }
+      }
+    },
+    "DTU" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DTU"
+          }
+        }
+      }
+    },
     "DTU address" : {
       "localizations" : {
         "de" : {
@@ -93,6 +140,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "DTU-Firmware"
+          }
+        }
+      }
+    },
+    "Entered on this iPhone." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf diesem iPhone eingegeben."
+          }
+        }
+      }
+    },
+    "Ethernet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ethernet"
+          }
+        }
+      }
+    },
+    "Firmware" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firmware"
+          }
+        }
+      }
+    },
+    "Found by searching the local network." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durch Suche im lokalen Netzwerk gefunden."
+          }
+        }
+      }
+    },
+    "Found by searching the local network. SolarBar on the Mac still uses %@; change it in SolarBar's settings." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durch Suche im lokalen Netzwerk gefunden. SolarBar auf dem Mac nutzt noch %@; ändere die Adresse in den Einstellungen von SolarBar."
+          }
+        }
+      }
+    },
+    "From SolarBar on the Mac." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von SolarBar auf dem Mac."
+          }
+        }
+      }
+    },
+    "Hardware" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hardware"
           }
         }
       }
@@ -137,8 +254,45 @@
         }
       }
     },
+    "Hoymiles Cloud" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoymiles-Cloud"
+          }
+        }
+      }
+    },
     "iCloud" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud"
+          }
+        }
+      }
+    },
+    "Inverter" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wechselrichter"
+          }
+        }
+      }
+    },
+    "Inverter %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wechselrichter %lld"
+          }
+        }
+      }
     },
     "Inverter firmware" : {
       "localizations" : {
@@ -181,7 +335,14 @@
       }
     },
     "Latest day" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzter Tag"
+          }
+        }
+      }
     },
     "Latitude" : {
       "localizations" : {
@@ -224,7 +385,14 @@
       }
     },
     "Local days" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lokale Tage"
+          }
+        }
+      }
     },
     "Location access denied – allow SolarBar in System Settings › Privacy & Security › Location Services." : {
       "localizations" : {
@@ -266,8 +434,55 @@
         }
       }
     },
+    "MAC address" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MAC-Adresse"
+          }
+        }
+      }
+    },
+    "Mobile network" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mobilfunk"
+          }
+        }
+      }
+    },
+    "Mode" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modus"
+          }
+        }
+      }
+    },
+    "Network" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netzwerk"
+          }
+        }
+      }
+    },
     "No account" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Account"
+          }
+        }
+      }
     },
     "No data for today yet" : {
       "localizations" : {
@@ -289,6 +504,26 @@
         }
       }
     },
+    "No inverter found in the local network. It is offline without sunlight." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Wechselrichter im lokalen Netzwerk gefunden. Ohne Sonnenlicht ist er offline."
+          }
+        }
+      }
+    },
+    "Not connected to a Wi-Fi network." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht mit einem WLAN verbunden."
+          }
+        }
+      }
+    },
     "Not paired" : {
       "localizations" : {
         "de" : {
@@ -300,7 +535,14 @@
       }
     },
     "Not yet" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch nicht"
+          }
+        }
+      }
     },
     "Offline" : {
       "localizations" : {
@@ -384,7 +626,44 @@
       }
     },
     "Restricted" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eingeschränkt"
+          }
+        }
+      }
+    },
+    "Search Local Network" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lokales Netzwerk durchsuchen"
+          }
+        }
+      }
+    },
+    "Send interval" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sendeintervall"
+          }
+        }
+      }
+    },
+    "Serial number" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seriennummer"
+          }
+        }
+      }
     },
     "Serial number %@, hardware %@" : {
       "localizations" : {
@@ -398,6 +677,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Serial number %1$@, hardware %2$@"
+          }
+        }
+      }
+    },
+    "Server" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server"
           }
         }
       }
@@ -418,6 +707,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wettervorhersage anzeigen"
+          }
+        }
+      }
+    },
+    "Signal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signal"
+          }
+        }
+      }
+    },
+    "SolarBar does not need the cloud; you may block the inverter's internet access in your router." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SolarBar braucht die Cloud nicht; du kannst dem Wechselrichter im Router den Internetzugang sperren."
           }
         }
       }
@@ -453,7 +762,34 @@
       }
     },
     "Temporarily unavailable" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorübergehend nicht verfügbar"
+          }
+        }
+      }
+    },
+    "The DTU (Data Transfer Unit) connects the inverter to the network. In the HMS-W models it is the built-in Wi-Fi module." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die DTU (Data Transfer Unit) verbindet den Wechselrichter mit dem Netzwerk. Bei den HMS-W-Modellen ist sie das eingebaute WLAN-Modul."
+          }
+        }
+      }
+    },
+    "The inverter did not answer at %@. It is offline without sunlight." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Wechselrichter hat unter %@ nicht geantwortet. Ohne Sonnenlicht ist er offline."
+          }
+        }
+      }
     },
     "Today" : {
       "localizations" : {
@@ -466,7 +802,14 @@
       }
     },
     "Unknown" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unbekannt"
+          }
+        }
+      }
     },
     "Updated %@" : {
       "localizations" : {
@@ -504,6 +847,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wettervorhersage"
+          }
+        }
+      }
+    },
+    "Wi-Fi" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WLAN"
           }
         }
       }

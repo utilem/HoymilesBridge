@@ -231,6 +231,10 @@
       "package-product-members": [
         {
           "package": "HoymilesBridge",
+          "product-name": "HoymilesKit",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "HoymilesBridge",
           "product-name": "SolarStore",
           "build-phase": { "build-phase": "frameworks" },
         }, {
