@@ -8,6 +8,7 @@ public enum DTUError: Error, Sendable {
     case connectionClosed(receivedBytes: Int)
     case frame(FrameError)
     case decoding(String)
+    case rejected(errorCode: Int32)
 }
 
 /// Talks to a Hoymiles DTU (here: the WiFi stick built into an HMS-xxxW-2T)
@@ -87,6 +88,38 @@ public actor DTUClient {
         }
     }
 
+    /// Network and server settings of the DTU.
+    public func configuration() async throws -> DTUConfiguration {
+        let payload = try await send(.getConfig, payload: ConfigRequest(date: Date()).serialized())
+        do {
+            return try DTUConfiguration(protobuf: payload)
+        } catch {
+            throw DTUError.decoding(String(describing: error))
+        }
+    }
+
+    /// Makes the DTU join the given Wi-Fi network (usually sent while connected
+    /// to the DTU's own access point). All other settings are written back unchanged.
+    public func setWiFi(ssid: String, password: String) async throws {
+        let current = try await configuration()
+        let request = SetConfigRequest(configuration: current.joiningWiFi(ssid: ssid, password: password), date: Date())
+        let payload = try await send(.setConfig, payload: request.serialized())
+        let result: SetConfigResult
+        do {
+            result = try SetConfigResult(protobuf: payload)
+        } catch {
+            throw DTUError.decoding(String(describing: error))
+        }
+        if result.errorCode != 0 {
+            throw DTUError.rejected(errorCode: result.errorCode)
+        }
+    }
+
+    /// Whether the host accepts TCP connections on the DTU port; sends no request.
+    public func acceptsConnections(timeout: Duration) async -> Bool {
+        (try? await TCPExchange.run(nil, host: host, port: port, timeout: timeout)) != nil
+    }
+
     // MARK: - Transport
 
     private func send(_ command: Command, payload: Data) async throws -> [UInt8] {
@@ -110,16 +143,16 @@ public actor DTUClient {
     }
 }
 
-/// One request/response round trip over a fresh NWConnection.
-/// All mutable state is confined to `queue`.
+/// One request/response round trip over a fresh NWConnection, or only the
+/// connection setup when `request` is nil. All mutable state is confined to `queue`.
 private final class TCPExchange: @unchecked Sendable {
     private let connection: NWConnection
     private let queue = DispatchQueue(label: "HoymilesKit.TCPExchange")
-    private let request: Data
+    private let request: Data?
     private var buffer: [UInt8] = []
     private var continuation: CheckedContinuation<[UInt8], Error>?
 
-    private init(request: Data, host: String, port: UInt16) {
+    private init(request: Data?, host: String, port: UInt16) {
         self.request = request
         self.connection = NWConnection(
             host: NWEndpoint.Host(host),
@@ -128,7 +161,10 @@ private final class TCPExchange: @unchecked Sendable {
         )
     }
 
-    static func run(_ request: Data, host: String, port: UInt16, timeout: Duration) async throws -> [UInt8] {
+    static func run(_ request: Data?, host: String, port: UInt16, timeout: Duration) async throws -> [UInt8] {
+        // onCancel of an already cancelled task runs before start() stores the
+        // continuation, so it could not end the exchange early.
+        guard !Task.isCancelled else { throw DTUError.cancelled }
         let exchange = TCPExchange(request: request, host: host, port: port)
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
@@ -146,7 +182,11 @@ private final class TCPExchange: @unchecked Sendable {
             connection.stateUpdateHandler = { [self] state in
                 switch state {
                 case .ready:
-                    sendRequest()
+                    if request == nil {
+                        finish(.success([]))
+                    } else {
+                        sendRequest()
+                    }
                 case .waiting(let error), .failed(let error):
                     // .waiting = not reachable right now (e.g. inverter off at night)
                     finish(.failure(DTUError.connection(error.localizedDescription)))

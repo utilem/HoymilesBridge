@@ -173,3 +173,55 @@ private let informationPayloadHex =
     #expect(!schedule.isOffline)
     #expect(schedule.nextDelay == .seconds(35))
 }
+
+@Test func configRequestMatchesPythonLibrary() {
+    let request = ConfigRequest(date: Date(timeIntervalSince1970: 1_795_873_200))
+    let frame = Frame.encode(command: Command.getConfig.rawValue, sequence: 1, payload: request.serialized())
+    #expect(Array(frame) == bytes("484da3090001438100140880e10110b0b3abd806"))
+}
+
+// Synthetic GetConfig response serialized by the Python protobuf classes
+// (made-up SSIDs, passwords and addresses; negative RSSI included).
+private let configPayloadHex =
+    "0880e10110b0b3abd80618d209200528a00640014806500f58c3ffffffffffffffff0160e14e6a05636d6e65748201064f6c644e6574"
+    + "8a01096f6c647365637265749201136461746165752e686f796d696c65732e636f6d980101a2010c343134333933333235383031a801"
+    + "02b00124b8016fc00128c80101d00101d801c001e001a801e801b201f00128f801ff018002ff018802ff019802c001a002a801a802b2"
+    + "01b00201ba020178c2020361706eca020561706e7077d00201d80203e002c001e802a801f002b201f802018003c0018803a8019003b2"
+    + "01980329a00302a80303b00324b8036fc00328c8030ad0030bd8030ce20304696d6569ea031244545542492d343134333933333235"
+    + "383031f20306617070617373"
+
+@Test func decodesConfigResponse() throws {
+    let config = try DTUConfiguration(protobuf: bytes(configPayloadHex))
+    #expect(config.networkMode == .wifi)
+    #expect(config.wifiSSID == "OldNet")
+    #expect(config.wifiRSSI == -61)
+    #expect(config.dhcpEnabled)
+    #expect(config.ipAddress == "192.168.178.40")
+    #expect(config.subnetMask == "255.255.255.0")
+    #expect(config.defaultGateway == "192.168.178.1")
+    #expect(config.wifiIPAddress == "192.168.178.41")
+    #expect(config.macAddress == "24:6F:28:01:02:03")
+    #expect(config.wifiMACAddress == "24:6F:28:0A:0B:0C")
+    #expect(config.serverDomainName == "dataeu.hoymiles.com")
+    #expect(config.serverPort == 10081)
+    #expect(config.dtuSerialNumber == "414393325801")
+    #expect(config.accessPointSSID == "DTUBI-414393325801")
+}
+
+@Test func setWiFiRequestMatchesPythonLibrary() throws {
+    let config = try DTUConfiguration(protobuf: bytes(configPayloadHex))
+        .joiningWiFi(ssid: "MyHome", password: "pä55 word")
+    let request = SetConfigRequest(configuration: config, date: Date(timeIntervalSince1970: 1_795_873_200))
+    let frame = Frame.encode(command: Command.setConfig.rawValue, sequence: 2, payload: request.serialized())
+    #expect(Array(frame) == bytes(
+        "484da310000253cb00ef0880e10110b0b3abd80618d209200528a00640014806500f58e14e6205636d6e65747a064d79486f6d65"
+        + "82010a70c3a4353520776f72648a01136461746165752e686f796d696c65732e636f6d9001019a010c34313433393333323538"
+        + "3031a00102a80124b0016fb80128c00101c80101d001c001d801a801e001b201e80128f001ff01f801ff018002ff019002c00198"
+        + "02a801a002b201a80201b2020361706eba020561706e7077c00201c80203d002c001d802a801e002b201e80201f00202f80203"
+        + "82031244545542492d3431343339333332353830318a0306617070617373900301"))
+}
+
+@Test func decodesSetConfigResult() throws {
+    #expect(try SetConfigResult(protobuf: bytes("0880e10110b1b3abd806")).errorCode == 0)
+    #expect(try SetConfigResult(protobuf: bytes("0880e10110b1b3abd8061803")).errorCode == 3)
+}

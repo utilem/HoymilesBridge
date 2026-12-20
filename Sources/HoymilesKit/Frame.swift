@@ -5,6 +5,8 @@ import Foundation
 /// for the full set.
 public enum Command: UInt16, Sendable {
     case appInformationData = 0xA301
+    case getConfig = 0xA309
+    case setConfig = 0xA310
     case realDataNew = 0xA311
     case appGetHistPower = 0xA315
 }
