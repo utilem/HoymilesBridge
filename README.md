@@ -30,43 +30,31 @@ Tested with a Hoymiles HMS-xxxW-2T (DTU software V00.01.05, unencrypted communic
 
 ## Connecting the inverter to Wi-Fi
 
-Out of the box the DTU only opens its own access point. The steps below connect it to your home
-Wi-Fi without the Hoymiles cloud apps, using this package's `hoymiles` CLI (run the commands in
-the repository folder). The DTU is powered by the panels, so do this while the sun is shining.
+Out of the box the DTU only opens its own access point. Connect it to your home Wi-Fi with the
+official Hoymiles app, then use this package's `hoymiles` CLI (run the commands in the repository
+folder) to find it. The DTU is powered by the panels, so do this while the sun is shining.
 
-1. Near the inverter, join its Wi-Fi network (the name starts with `DT`).
-2. Find the DTU's address: *System Settings → Wi-Fi → Details* of that network lists it as
-   *Router*, usually `10.10.100.254`. Check that it answers and look at its current settings:
+> **Warning:** do not use `set-wifi` of hoymiles-wifi (this package's former `set-wifi` is
+> disabled). It writes the whole configuration back, including the password of the DTU's own
+> access point as read from the device. On an HMS-W-2T this left the access point rejecting
+> the password printed on the label, and the DTU did not rejoin the home Wi-Fi.
 
-   ```sh
-   swift run hoymiles 10.10.100.254 config
-   ```
-
-3. Send your home Wi-Fi credentials; the command asks for the password (and the SSID if you
-   leave it out) and for a final confirmation:
-
-   ```sh
-   swift run hoymiles 10.10.100.254 set-wifi "My Wi-Fi"
-   ```
-
-4. Switch the Mac back to your home Wi-Fi and find the address the DTU got (takes a few
-   seconds; it asks every address of your local networks on port 10081):
+1. Connect the inverter to your home Wi-Fi with the official Hoymiles app.
+2. Find the address the DTU got (takes a few seconds; it asks every address of your local
+   networks on port 10081):
 
    ```sh
    swift run hoymiles scan
    ```
 
-5. Make this address permanent in your router (e.g. *Home Network → Network* on a FRITZ!Box:
+3. Make this address permanent in your router (e.g. *Home Network → Network* on a FRITZ!Box:
    *Always assign this network device the same IPv4 address*) and check that the DTU answers:
 
    ```sh
    swift run hoymiles <dtu-ip>
    ```
 
-6. Enter this address as *DTU address* in SolarBar's settings (gear menu → *Settings…*).
-
-The `set-wifi` command of [hoymiles-wifi](https://github.com/suaveolent/hoymiles-wifi) does the
-same and works as an alternative.
+4. Enter this address as *DTU address* in SolarBar's settings (gear menu → *Settings…*).
 
 Tips:
 
@@ -85,8 +73,8 @@ swift run hoymiles <dtu-ip> --watch     # every 35 s, stop with Ctrl-C
 swift run hoymiles <dtu-ip> info        # serial numbers and firmware versions
 swift run hoymiles <dtu-ip> history     # today's power curve
 swift run hoymiles <dtu-ip> history 2 --pages  # diagnostics, see below
-swift run hoymiles <dtu-ip> config      # network settings (passwords are never shown)
-swift run hoymiles <dtu-ip> set-wifi    # join the DTU to a Wi-Fi network, see above
+swift run hoymiles <dtu-ip> config      # network settings (passwords are not shown)
+swift run hoymiles <dtu-ip> config --show-secrets  # also the stored passwords
 ```
 
 `history <n>` passes `requested_day = n`: the DTU then returns the last n days

@@ -33,7 +33,7 @@ public enum NetworkMode: Int32, Sendable {
 /// Response payload (`GetConfigReqDTO`): the DTU's network and server settings.
 ///
 /// The raw fields are kept so they can be written back unchanged with SetConfig.
-/// Secrets (Wi-Fi, access point and lock passwords) are deliberately not exposed.
+/// Secrets are only available as raw bytes via `secrets`, for explicit display.
 public struct DTUConfiguration: Sendable, Equatable {
     var integers: [Int: Int32] = [:]
     var strings: [Int: [UInt8]] = [:]
@@ -83,6 +83,18 @@ public struct DTUConfiguration: Sendable, Equatable {
     public var serverSendTime: Int32 { integers[10] ?? 0 }
     public var dtuSerialNumber: String { string(20) }
     public var accessPointSSID: String { string(61) }
+
+    /// Raw bytes of the stored passwords. Only for showing them on explicit request:
+    /// the access point password read back here may differ from the one on the
+    /// device label (it might be encoded), so it is not known how the DTU uses it.
+    public struct Secrets: Sendable {
+        public var wifiPassword: [UInt8]
+        public var accessPointPassword: [UInt8]
+    }
+
+    public var secrets: Secrets {
+        Secrets(wifiPassword: strings[17] ?? [], accessPointPassword: strings[62] ?? [])
+    }
 
     /// A copy that makes the DTU join the given Wi-Fi network.
     func joiningWiFi(ssid: String, password: String) -> DTUConfiguration {

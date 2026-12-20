@@ -29,7 +29,8 @@ struct InverterView: View {
                     networkSection(configuration)
                     cloudSection(configuration)
                 }
-                setupSection
+                // setupSection is disabled until it is clear why SetConfig changed the
+                // access point password of a DTU (see `set-wifi` in the CLI).
             }
             .navigationTitle("Inverter")
             .navigationBarTitleDisplayMode(.inline)
