@@ -29,6 +29,7 @@ struct InverterView: View {
                     networkSection(configuration)
                     cloudSection(configuration)
                 }
+                setupSection
             }
             .navigationTitle("Inverter")
             .navigationBarTitleDisplayMode(.inline)
@@ -86,6 +87,23 @@ struct InverterView: View {
                 case nil: EmptyView()
                 }
             }
+        }
+    }
+
+    private var setupSection: some View {
+        Section {
+            NavigationLink {
+                WiFiSetupView { host in
+                    Task {
+                        await model.adoptSetupResult(host: host)
+                        addressDraft = model.host
+                    }
+                }
+            } label: {
+                Label("Connect to Wi-Fi…", systemImage: "wifi")
+            }
+        } footer: {
+            Text("For a new inverter, or after changing your Wi-Fi.")
         }
     }
 

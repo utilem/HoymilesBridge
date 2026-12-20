@@ -74,6 +74,26 @@
         }
       }
     },
+    "Connect Inverter" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wechselrichter verbinden"
+          }
+        }
+      }
+    },
+    "Connect to Wi-Fi…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit WLAN verbinden …"
+          }
+        }
+      }
+    },
     "Connecting" : {
       "localizations" : {
         "de" : {
@@ -174,6 +194,16 @@
         }
       }
     },
+    "For a new inverter, or after changing your Wi-Fi." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für einen neuen Wechselrichter oder nach einem Wechsel deines WLANs."
+          }
+        }
+      }
+    },
     "Found by searching the local network." : {
       "localizations" : {
         "de" : {
@@ -210,6 +240,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hardware"
+          }
+        }
+      }
+    },
+    "Hide password" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passwort ausblenden"
           }
         }
       }
@@ -304,12 +344,32 @@
         }
       }
     },
+    "Inverter's Wi-Fi" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WLAN des Wechselrichters"
+          }
+        }
+      }
+    },
     "IP address" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "IP-Adresse"
+          }
+        }
+      }
+    },
+    "Joining the inverter's Wi-Fi …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbinde mit dem WLAN des Wechselrichters …"
           }
         }
       }
@@ -464,6 +524,16 @@
         }
       }
     },
+    "Most inverters only support 2.4 GHz networks." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die meisten Wechselrichter unterstützen nur 2,4-GHz-Netze."
+          }
+        }
+      }
+    },
     "Network" : {
       "localizations" : {
         "de" : {
@@ -574,6 +644,16 @@
         }
       }
     },
+    "Only needed if the inverter's Wi-Fi (name starting with DTU) asks for a password; see the label on the device." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur nötig, wenn das WLAN des Wechselrichters (Name beginnt mit DTU) ein Passwort verlangt; siehe Etikett am Gerät."
+          }
+        }
+      }
+    },
     "Options" : {
       "localizations" : {
         "de" : {
@@ -594,12 +674,42 @@
         }
       }
     },
+    "Password" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passwort"
+          }
+        }
+      }
+    },
+    "Password (optional)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passwort (optional)"
+          }
+        }
+      }
+    },
     "Peak" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spitzenleistung"
+          }
+        }
+      }
+    },
+    "Progress" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fortschritt"
           }
         }
       }
@@ -621,6 +731,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "SolarBar beenden"
+          }
+        }
+      }
+    },
+    "Reading the inverter's settings …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lese die Einstellungen des Wechselrichters …"
           }
         }
       }
@@ -651,6 +771,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sendeintervall"
+          }
+        }
+      }
+    },
+    "Sending your Wi-Fi settings …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sende deine WLAN-Einstellungen …"
           }
         }
       }
@@ -697,6 +827,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Einstellungen …"
+          }
+        }
+      }
+    },
+    "Show password" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passwort anzeigen"
           }
         }
       }
@@ -791,6 +931,66 @@
         }
       }
     },
+    "The inverter did not show up in your network. Check the Wi-Fi name and password (2.4 GHz only) and try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Wechselrichter ist nicht in deinem Netzwerk aufgetaucht. Prüfe WLAN-Name und Passwort (nur 2,4 GHz) und versuch es noch einmal."
+          }
+        }
+      }
+    },
+    "The inverter is connected at %@. Enter this address in SolarBar's settings on the Mac and make it permanent in your router." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Wechselrichter ist unter %@ verbunden. Trag diese Adresse in den Einstellungen von SolarBar auf dem Mac ein und vergib sie im Router fest."
+          }
+        }
+      }
+    },
+    "The inverter rejected the Wi-Fi settings (error %lld)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Wechselrichter hat die WLAN-Einstellungen abgelehnt (Fehler %lld)."
+          }
+        }
+      }
+    },
+    "The inverter's Wi-Fi did not answer. Stand close to the inverter while the sun is shining and try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das WLAN des Wechselrichters hat nicht geantwortet. Stell dich nah an den Wechselrichter, während die Sonne scheint, und versuch es noch einmal."
+          }
+        }
+      }
+    },
+    "The iPhone briefly joins the inverter's own Wi-Fi, sends your Wi-Fi name and password, and then finds the inverter in your network. Stay close to the inverter while the sun is shining and keep the app open." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das iPhone verbindet sich kurz mit dem eigenen WLAN des Wechselrichters, überträgt Name und Passwort deines WLANs und findet den Wechselrichter danach in deinem Netzwerk. Bleib in der Nähe des Wechselrichters, während die Sonne scheint, und lass die App geöffnet."
+          }
+        }
+      }
+    },
+    "The iPhone could not join the inverter's Wi-Fi. Stand close to the inverter while the sun is shining and try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das iPhone konnte sich nicht mit dem WLAN des Wechselrichters verbinden. Stell dich nah an den Wechselrichter, während die Sonne scheint, und versuch es noch einmal."
+          }
+        }
+      }
+    },
     "Today" : {
       "localizations" : {
         "de" : {
@@ -831,6 +1031,16 @@
         }
       }
     },
+    "Waiting for the inverter in your network (up to 2 minutes) …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warte auf den Wechselrichter in deinem Netzwerk (bis zu 2 Minuten) …"
+          }
+        }
+      }
+    },
     "Weather" : {
       "localizations" : {
         "de" : {
@@ -857,6 +1067,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "WLAN"
+          }
+        }
+      }
+    },
+    "Wi-Fi name (SSID)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WLAN-Name (SSID)"
+          }
+        }
+      }
+    },
+    "Wi-Fi Setup" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WLAN einrichten"
+          }
+        }
+      }
+    },
+    "Your Wi-Fi" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein WLAN"
           }
         }
       }

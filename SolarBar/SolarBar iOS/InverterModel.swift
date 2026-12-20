@@ -98,6 +98,14 @@ final class InverterModel {
         await load(searchOnFailure: false)
     }
 
+    /// Takes over the address the Wi-Fi setup found the DTU at.
+    func adoptSetupResult(host newHost: String) async {
+        use(newHost, source: .scan)
+        clearValues()
+        errorMessage = nil
+        await load(searchOnFailure: false)
+    }
+
     /// Values from an address that no longer answers would look current.
     private func clearValues() {
         information = nil
