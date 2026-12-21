@@ -210,7 +210,7 @@ private let configPayloadHex =
 
 @Test func setWiFiRequestMatchesPythonLibrary() throws {
     let config = try DTUConfiguration(protobuf: bytes(configPayloadHex))
-        .joiningWiFi(ssid: "MyHome", password: "pä55 word")
+        .joiningWiFi(ssid: "MyHome", password: "pä55 word", accessPointPassword: "appass")
     let request = SetConfigRequest(configuration: config, date: Date(timeIntervalSince1970: 1_795_873_200))
     let frame = Frame.encode(command: Command.setConfig.rawValue, sequence: 2, payload: request.serialized())
     #expect(Array(frame) == bytes(
@@ -219,6 +219,13 @@ private let configPayloadHex =
         + "3031a00102a80124b0016fb80128c00101c80101d001c001d801a801e001b201e80128f001ff01f801ff018002ff019002c00198"
         + "02a801a002b201a80201b2020361706eba020561706e7077c00201c80203d002c001d802a801e002b201e80201f00202f80203"
         + "82031244545542492d3431343339333332353830318a0306617070617373900301"))
+}
+
+@Test func setWiFiWritesGivenAccessPointPasswordNotTheReadOne() throws {
+    let config = try DTUConfiguration(protobuf: bytes(configPayloadHex))
+    #expect(config.secrets.accessPointPassword == Array("appass".utf8))
+    let joined = config.joiningWiFi(ssid: "MyHome", password: "secret", accessPointPassword: "label123")
+    #expect(joined.secrets.accessPointPassword == Array("label123".utf8))
 }
 
 @Test func decodesSetConfigResult() throws {

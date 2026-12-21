@@ -30,16 +30,27 @@ Tested with a Hoymiles HMS-xxxW-2T (DTU software V00.01.05, unencrypted communic
 
 ## Connecting the inverter to Wi-Fi
 
-Out of the box the DTU only opens its own access point. Connect it to your home Wi-Fi with the
-official Hoymiles app, then use this package's `hoymiles` CLI (run the commands in the repository
-folder) to find it. The DTU is powered by the panels, so do this while the sun is shining.
+Out of the box the DTU only opens its own access point (`DTU…`, password on the device label).
+The DTU is powered by the panels, so do this while the sun is shining. Connect it to your home
+Wi-Fi in one of these ways:
 
-> **Warning:** do not use `set-wifi` of hoymiles-wifi (this package's former `set-wifi` is
-> disabled). It writes the whole configuration back, including the password of the DTU's own
-> access point as read from the device. On an HMS-W-2T this left the access point rejecting
-> the password printed on the label, and the DTU did not rejoin the home Wi-Fi.
+- iPhone app: inverter sheet (ⓘ) → *Connect to Wi-Fi…*
+- CLI (run the commands in the repository folder), with your computer on the DTU's access point:
 
-1. Connect the inverter to your home Wi-Fi with the official Hoymiles app.
+  ```sh
+  swift run hoymiles 10.10.100.254 set-wifi
+  ```
+
+  It asks for the Wi-Fi name and password and for the access point password, which it writes
+  back explicitly. It can also move a DTU that is already in your network to another Wi-Fi.
+
+> **Warning:** do not use `set-wifi` of hoymiles-wifi. It writes the whole configuration back,
+> including the access point password exactly as read from the device. On an HMS-W-2T that
+> value was once 20 opaque bytes; afterwards the access point rejected the password on the
+> label. Recovery: unplug the inverter's AC plug twice for 7–10 s each (as advised by Hoymiles
+> support); this restores the access point password but keeps the stored Wi-Fi settings.
+
+1. Connect the inverter to your home Wi-Fi as described above.
 2. Find the address the DTU got (takes a few seconds; it asks every address of your local
    networks on port 10081):
 
@@ -75,6 +86,7 @@ swift run hoymiles <dtu-ip> history     # today's power curve
 swift run hoymiles <dtu-ip> history 2 --pages  # diagnostics, see below
 swift run hoymiles <dtu-ip> config      # network settings (passwords are not shown)
 swift run hoymiles <dtu-ip> config --show-secrets  # also the stored passwords
+swift run hoymiles <dtu-ip> set-wifi    # join the DTU to a Wi-Fi network, see above
 ```
 
 `history <n>` passes `requested_day = n`: the DTU then returns the last n days

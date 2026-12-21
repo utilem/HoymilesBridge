@@ -38,10 +38,13 @@ final class WiFiSetupModel {
     func run(ssid: String, password: String, accessPointPassword: String) async {
         do {
             phase = .joiningAccessPoint
-            try await joinAccessPoint(password: accessPointPassword)
+            let client = DTUClient(host: Self.accessPointHost, timeout: .seconds(5))
+            // Joined by hand in Settings: then iOS need not (and sometimes cannot) join again.
+            if await !client.acceptsConnections(timeout: .seconds(2)) {
+                try await joinAccessPoint(password: accessPointPassword)
+            }
 
             phase = .readingConfiguration
-            let client = DTUClient(host: Self.accessPointHost, timeout: .seconds(5))
             guard let current = await readConfiguration(client) else {
                 leaveAccessPoint(ssid: nil)
                 phase = .failed("The inverter's Wi-Fi did not answer. Stand close to the inverter while the sun is shining and try again.")
@@ -50,7 +53,7 @@ final class WiFiSetupModel {
 
             phase = .sendingCredentials
             do {
-                try await client.setWiFi(ssid: ssid, password: password)
+                try await client.setWiFi(ssid: ssid, password: password, accessPointPassword: accessPointPassword)
             } catch DTUError.rejected(let code) {
                 leaveAccessPoint(ssid: current.accessPointSSID)
                 phase = .failed("The inverter rejected the Wi-Fi settings (error \(Int(code))).")
@@ -70,7 +73,10 @@ final class WiFiSetupModel {
                     && error.code == NEHotspotConfigurationError.userDenied.rawValue {
             phase = .idle
         } catch {
-            phase = .failed("The iPhone could not join the inverter's Wi-Fi. Stand close to the inverter while the sun is shining and try again.")
+            // Shown for diagnosis: NEHotspotConfigurationError codes are otherwise invisible.
+            let error = error as NSError
+            let detail = "\(error.domain) \(error.code): \(error.localizedDescription)"
+            phase = .failed("The iPhone could not join the inverter's Wi-Fi. Stand close to the inverter while the sun is shining and try again. (\(detail))")
         }
     }
 

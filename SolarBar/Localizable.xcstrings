@@ -644,16 +644,6 @@
         }
       }
     },
-    "Only needed if the inverter's Wi-Fi (name starting with DTU) asks for a password; see the label on the device." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nur nötig, wenn das WLAN des Wechselrichters (Name beginnt mit DTU) ein Passwort verlangt; siehe Etikett am Gerät."
-          }
-        }
-      }
-    },
     "Options" : {
       "localizations" : {
         "de" : {
@@ -680,16 +670,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Passwort"
-          }
-        }
-      }
-    },
-    "Password (optional)" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Passwort (optional)"
           }
         }
       }
@@ -981,12 +961,22 @@
         }
       }
     },
-    "The iPhone could not join the inverter's Wi-Fi. Stand close to the inverter while the sun is shining and try again." : {
+    "The iPhone could not join the inverter's Wi-Fi. Stand close to the inverter while the sun is shining and try again. (%@)" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das iPhone konnte sich nicht mit dem WLAN des Wechselrichters verbinden. Stell dich nah an den Wechselrichter, während die Sonne scheint, und versuch es noch einmal."
+            "value" : "Das iPhone konnte sich nicht mit dem WLAN des Wechselrichters verbinden. Stell dich nah an den Wechselrichter, während die Sonne scheint, und versuch es noch einmal. (%@)"
+          }
+        }
+      }
+    },
+    "The password of the inverter's Wi-Fi (name starting with DTU), see the label on the device. It is written back so the inverter's Wi-Fi stays reachable." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Passwort des WLANs des Wechselrichters (Name beginnt mit DTU), siehe Etikett am Gerät. Es wird zurückgeschrieben, damit das WLAN des Wechselrichters erreichbar bleibt."
           }
         }
       }

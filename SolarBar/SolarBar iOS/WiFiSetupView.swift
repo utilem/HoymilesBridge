@@ -28,11 +28,11 @@ struct WiFiSetupView: View {
             }
 
             Section {
-                PasswordField("Password (optional)", text: $accessPointPassword)
+                PasswordField("Password", text: $accessPointPassword)
             } header: {
                 Text("Inverter's Wi-Fi")
             } footer: {
-                Text("Only needed if the inverter's Wi-Fi (name starting with DTU) asks for a password; see the label on the device.")
+                Text("The password of the inverter's Wi-Fi (name starting with DTU), see the label on the device. It is written back so the inverter's Wi-Fi stays reachable.")
             }
 
             Section {
@@ -66,7 +66,7 @@ struct WiFiSetupView: View {
             && !ssid.trimmingCharacters(in: .whitespaces).isEmpty
             && ssid.utf8.count <= 32
             && (password.isEmpty || WiFiSetupModel.isValidPassphrase(password))
-            && (accessPointPassword.isEmpty || WiFiSetupModel.isValidPassphrase(accessPointPassword))
+            && WiFiSetupModel.isValidPassphrase(accessPointPassword)
     }
 
     @ViewBuilder

@@ -9,6 +9,8 @@ public enum DTUError: Error, Sendable {
     case frame(FrameError)
     case decoding(String)
     case rejected(errorCode: Int32)
+    /// A WPA passphrase must have 8–63 bytes; anything else could lock the access point.
+    case invalidAccessPointPassword
 }
 
 /// Talks to a Hoymiles DTU (here: the WiFi stick built into an HMS-xxxW-2T)
@@ -99,10 +101,18 @@ public actor DTUClient {
     }
 
     /// Makes the DTU join the given Wi-Fi network (usually sent while connected
-    /// to the DTU's own access point). All other settings are written back unchanged.
-    public func setWiFi(ssid: String, password: String) async throws {
+    /// to the DTU's own access point). `accessPointPassword` must be the one that
+    /// currently works (e.g. from the device label); it is written so the access
+    /// point stays reachable. All other settings are written back unchanged.
+    public func setWiFi(ssid: String, password: String, accessPointPassword: String) async throws {
+        guard (8...63).contains(accessPointPassword.utf8.count) else {
+            throw DTUError.invalidAccessPointPassword
+        }
         let current = try await configuration()
-        let request = SetConfigRequest(configuration: current.joiningWiFi(ssid: ssid, password: password), date: Date())
+        let request = SetConfigRequest(
+            configuration: current.joiningWiFi(ssid: ssid, password: password, accessPointPassword: accessPointPassword),
+            date: Date()
+        )
         let payload = try await send(.setConfig, payload: request.serialized())
         let result: SetConfigResult
         do {

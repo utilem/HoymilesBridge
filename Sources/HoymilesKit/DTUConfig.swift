@@ -97,11 +97,16 @@ public struct DTUConfiguration: Sendable, Equatable {
     }
 
     /// A copy that makes the DTU join the given Wi-Fi network.
-    func joiningWiFi(ssid: String, password: String) -> DTUConfiguration {
+    ///
+    /// The access point password is set explicitly instead of writing back the
+    /// value read: after a setup the DTU reports it as 20 opaque bytes, and writing
+    /// those back made them the literal new password, locking the access point.
+    func joiningWiFi(ssid: String, password: String, accessPointPassword: String) -> DTUConfiguration {
         var copy = self
         copy.integers[8] = NetworkMode.wifi.rawValue
         copy.strings[16] = Array(ssid.utf8)
         copy.strings[17] = Array(password.utf8)
+        copy.strings[62] = Array(accessPointPassword.utf8)
         return copy
     }
 }

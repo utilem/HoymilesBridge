@@ -14,14 +14,15 @@ import HoymilesKit
 //   swift run hoymiles <dtu-ip> history 2 --pages  raw header of every page
 //   swift run hoymiles <dtu-ip> config         network settings (passwords are not shown)
 //   swift run hoymiles <dtu-ip> config --show-secrets  also the stored Wi-Fi and access point passwords
-//   swift run hoymiles <dtu-ip> set-wifi [ssid]    currently disabled, see setWiFi()
+//   swift run hoymiles <dtu-ip> set-wifi [ssid]    joins the DTU to a Wi-Fi network
+//                                                  (usually via its access point, 10.10.100.254)
 
 let arguments = Array(CommandLine.arguments.dropFirst())
 
 guard let host = arguments.first, !host.hasPrefix("-") else {
     print("Usage: hoymiles scan [network prefix] [--all]")
     print("       hoymiles <DTU IP address> [--watch [seconds] | info | history [requested day] [--pages]"
-          + " | config [--show-secrets]]")
+          + " | config [--show-secrets] | set-wifi [ssid]]")
     exit(64)
 }
 
@@ -134,13 +135,89 @@ if arguments.dropFirst().first == "config" {
     }
 }
 
+func readSecret(_ prompt: String) -> String? {
+    var buffer = [CChar](repeating: 0, count: 256)
+    defer { buffer.withUnsafeMutableBytes { _ = memset_s($0.baseAddress, $0.count, 0, $0.count) } }
+    guard readpassphrase(prompt, &buffer, buffer.count, RPP_ECHO_OFF) != nil else { return nil }
+    return String(decoding: buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
+}
+
+/// Asks twice; nil when the entries differ or are no valid WPA passphrase.
+func readPassphrase(_ prompt: String) -> String? {
+    guard let first = readSecret(prompt), (8...63).contains(first.utf8.count),
+          readSecret("Repeat: ") == first else { return nil }
+    return first
+}
+
+func confirm(_ question: String) -> Bool {
+    print("\(question) (y/n): ", terminator: "")
+    return readLine()?.trimmingCharacters(in: .whitespaces).lowercased() == "y"
+}
+
+/// The access point password SetConfig writes. The stored value is only offered when it
+/// looks like typed text and the user confirms it against the label: a DTU once reported
+/// 20 opaque bytes here, and writing those back locked its access point.
+func accessPointPassword(stored: [UInt8]) -> String? {
+    let isPlainText = (8...63).contains(stored.count) && stored.allSatisfy { (0x20...0x7E).contains($0) }
+    if isPlainText {
+        let text = String(decoding: stored, as: UTF8.self)
+        if confirm("Access point password on the DTU: \"\(text)\". Is it the one on the device label?") {
+            return text
+        }
+    } else {
+        print("The DTU does not report a readable access point password.")
+    }
+    return readPassphrase("Access point password (device label): ")
+}
+
+func setWiFi() async throws {
+    let current = try await client.configuration()
+    print("DTU \(current.dtuSerialNumber), currently: "
+          + (current.wifiSSID.isEmpty ? "no Wi-Fi configured" : "Wi-Fi \"\(current.wifiSSID)\""))
+    if host != "10.10.100.254" {
+        print("Note: the DTU is not addressed via its own access point. With a wrong Wi-Fi password it")
+        print("leaves this network; then join its access point \"\(current.accessPointSSID)\" and run set-wifi")
+        print("again with 10.10.100.254, or use \"Connect to Wi-Fi…\" in the iOS app.")
+    }
+
+    var ssid = arguments.dropFirst(2).first ?? ""
+    if ssid.isEmpty {
+        print("Wi-Fi SSID" + (current.wifiSSID.isEmpty ? "" : " [\(current.wifiSSID)]") + ": ", terminator: "")
+        ssid = readLine()?.trimmingCharacters(in: .whitespaces) ?? ""
+        if ssid.isEmpty { ssid = current.wifiSSID }
+    }
+    guard !ssid.isEmpty, ssid.utf8.count <= 32 else {
+        print("Error: the SSID must have 1–32 bytes.")
+        exit(64)
+    }
+
+    guard let password = readPassphrase("Wi-Fi password: ") else {
+        print("Error: the passwords differ or do not have 8–63 characters.")
+        exit(64)
+    }
+    guard let apPassword = accessPointPassword(stored: current.secrets.accessPointPassword) else {
+        print("Error: the passwords differ or do not have 8–63 characters.")
+        exit(64)
+    }
+
+    guard confirm("Join the DTU to \"\(ssid)\"? Most DTUs only support 2.4 GHz.") else {
+        print("Cancelled.")
+        exit(0)
+    }
+
+    try await client.setWiFi(ssid: ssid, password: password, accessPointPassword: apPassword)
+    print("Done. The DTU now joins \"\(ssid)\"; this can take a minute. Then find it with: hoymiles scan")
+}
+
 if arguments.dropFirst().first == "set-wifi" {
-    // Disabled after it locked a DTU out (2026-12-20): SetConfig writes back the
-    // access point password read via GetConfig (like hoymiles-wifi does), and
-    // afterwards the password on the device label no longer worked.
-    print("set-wifi is disabled: it may change the password of the DTU's own access point.")
-    print("Use the official Hoymiles app to connect the inverter to Wi-Fi.")
-    exit(1)
+    do {
+        try await setWiFi()
+        exit(0)
+    } catch {
+        print("Error: \(error)")
+        print("If the request was already sent, the DTU may have switched anyway: try hoymiles scan.")
+        exit(1)
+    }
 }
 
 if arguments.dropFirst().first == "info" {
