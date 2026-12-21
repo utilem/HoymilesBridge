@@ -139,6 +139,7 @@ final class BridgeService {
 
     /// Pushes the current state to iPhones connected via Bonjour.
     private func publishLiveSnapshot() {
+        discardPreviousDay()
         liveServer.publish(LiveSnapshot(
             date: lastUpdate ?? .now, isOnline: dtuStatus == .online, power: power ?? 0,
             dailyEnergyWh: dailyEnergyWh ?? 0, totalEnergyWh: totalEnergyWh,
@@ -164,6 +165,7 @@ final class BridgeService {
     private func poll(_ client: DTUClient) async {
         var schedule = PollingSchedule()
         while !Task.isCancelled {
+            discardPreviousDay()
             do {
                 // One request per cycle: when the curve is due it replaces the live data,
                 // because its last sample and daily energy carry the same information.
@@ -256,6 +258,18 @@ final class BridgeService {
         self.power = power
         self.dailyEnergyWh = dailyEnergyWh
         lastUpdate = .now
+    }
+
+    /// While the DTU stays offline past midnight (it usually is at night), yesterday's curve
+    /// and yield would otherwise remain and be shown and published as today's.
+    private func discardPreviousDay() {
+        let calendar = Calendar.current
+        if let first = todaySamples.first, !calendar.isDateInToday(first.date) {
+            todaySamples = []
+        }
+        if let lastUpdate, !calendar.isDateInToday(lastUpdate) {
+            dailyEnergyWh = nil
+        }
     }
 
     private func appendLiveSample(power: Double) {

@@ -84,7 +84,9 @@ struct TodayView: View {
     
     private func content(record: DayRecord?, live: LiveSnapshot?) -> some View {
         let liveSamples = live?.samples ?? []
-        let samples = liveSamples.isEmpty ? record?.curve.samples ?? [] : liveSamples
+        // Older Macs may still send yesterday's curve after midnight; never show it as today's.
+        let samples = (liveSamples.isEmpty ? record?.curve.samples ?? [] : liveSamples)
+            .filter { Calendar.current.isDateInToday($0.date) }
         let current = live.flatMap { $0.isOnline ? DayCurve.Sample(date: $0.date, power: $0.power) : nil } ?? samples.last
         let dailyEnergyWh = live?.dailyEnergyWh ?? record?.dailyEnergyWh ?? 0
         let totalEnergyWh = live?.totalEnergyWh ?? record?.totalEnergyWh

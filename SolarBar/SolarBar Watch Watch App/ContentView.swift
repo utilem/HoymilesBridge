@@ -11,11 +11,19 @@ struct ContentView: View {
 
     var body: some View {
         NavigationStack {
+            // A new identity per day, so the day's query starts fresh.
             TodayView(day: today, lastImport: store.lastImport)
+                .id(today)
                 .navigationTitle("Today")
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { today = DayRecord.dayKey(for: .now) }
+        }
+        // Also at midnight while the app stays in the foreground.
+        .task {
+            for await _ in NotificationCenter.default.notifications(named: .NSCalendarDayChanged) {
+                today = DayRecord.dayKey(for: .now)
+            }
         }
     }
 }
