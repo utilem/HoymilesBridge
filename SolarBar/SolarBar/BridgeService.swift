@@ -8,6 +8,7 @@ import os
 import SolarStore
 import SolarUI
 import SwiftData
+import UserNotifications
 import WidgetKit
 
 nonisolated enum Log {
@@ -49,6 +50,8 @@ final class BridgeService {
     private(set) var isHomeKitRunning = false
     /// Only set while the accessory is not paired with the Home app.
     private(set) var setupCode: String?
+    /// The DTU stopped answering during the usual production period; cleared by the next successful request.
+    private(set) var isOutage = false
 
     var host: String {
         didSet {
@@ -70,6 +73,10 @@ final class BridgeService {
     /// Runs from the first save not yet followed by a CloudKit export until the next export.
     private var exportWatchdog: Task<Void, Never>?
     private var isExportStalled = false
+    /// First failed request since the last successful one; reset after waking up.
+    private var unreachableSince: Date?
+    /// Production period of the last days, computed once per day.
+    private var usualProduction: (day: String, value: UsualProduction?)?
 
     init() {
         let storedHost = UserDefaults.standard.string(forKey: Self.hostKey) ?? ""
@@ -91,6 +98,8 @@ final class BridgeService {
             startPolling()
         }
         Task { await CloudKitDiagnostics.logDayRecords() }
+        // Asked up front, so the first outage alert is not lost to the permission prompt.
+        Task { _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) }
         exportObservation = Task { [weak self] in await self?.observeExports() }
     }
 
@@ -101,11 +110,13 @@ final class BridgeService {
         let storage = HAPStorage(applicationName: "HoymilesBridge")
         do {
             var state = try storage.loadOrCreate()
-            try storage.save(state)
-            state.database = .lightSensor(
+            // A changed database (e.g. the added outage sensor) increments c#, keeping the pairing.
+            state.adopt(.lightSensor(
                 name: "Balkonkraftwerk", manufacturer: "Hoymiles", model: "HMS-W-2T",
-                serialNumber: state.identity.deviceID, firmwareRevision: "1.0.8"
-            )
+                serialNumber: state.identity.deviceID, firmwareRevision: "1.0.8",
+                faultSensorName: "Solar-Erfassung"
+            ))
+            try storage.save(state)
             let setupCode = state.setupCode.description
 
             let server = HAPServer(
@@ -123,6 +134,7 @@ final class BridgeService {
                 log: { line in Log.hap.info("\(line, privacy: .public)") }
             )
             try await server.start()
+            await server.setValue(HAPAccessoryDatabase.faultContact(isOutage), for: HAPAccessoryDatabase.faultContactID)
             self.server = server
             self.setupCode = state.isPaired ? nil : setupCode
             isHomeKitRunning = true
@@ -158,6 +170,8 @@ final class BridgeService {
         dtuStatus = .connecting
         lastHistoryFetch = nil
         needsInformation = true
+        // Failures before a sleep or address change say nothing about the time in between.
+        unreachableSince = nil
         let client = DTUClient(host: host)
         pollingTask = Task { await poll(client) }
     }
@@ -190,10 +204,14 @@ final class BridgeService {
                 schedule.recordSuccess()
                 dtuStatus = .online
                 lastError = nil
+                unreachableSince = nil
+                await updateOutage()
                 await publish(watts: power ?? 0)
                 publishLiveSnapshot()
             } catch {
                 guard !Task.isCancelled else { return }
+                if unreachableSince == nil { unreachableSince = .now }
+                await updateOutage()
                 // At night the DTU has no power; after a few failures report 0 W and poll less often.
                 if schedule.recordFailure() {
                     Log.dtu.notice("DTU offline – reporting 0 W")
@@ -296,13 +314,72 @@ final class BridgeService {
         }
     }
 
+    // MARK: - Outage
+
+    private static let outageNotificationID = "dtu-outage"
+
+    /// Raises one alert per outage – a Mac notification and the Home app's contact sensor – and clears
+    /// it once the DTU answers again. An outage that lasts past dusk stays raised overnight.
+    private func updateOutage() async {
+        if !isOutage, let since = unreachableSince, currentUsualProduction()?.isOutage(since: since, now: .now) == true {
+            isOutage = true
+            Log.bridge.error("DTU unreachable since \(since, privacy: .public) during the usual production period")
+            await server?.setValue(HAPAccessoryDatabase.faultContact(true), for: HAPAccessoryDatabase.faultContactID)
+            await postOutageNotification(since: since)
+        } else if isOutage, unreachableSince == nil {
+            isOutage = false
+            Log.bridge.notice("Outage over – DTU answers again")
+            await server?.setValue(HAPAccessoryDatabase.faultContact(false), for: HAPAccessoryDatabase.faultContactID)
+            await postOutageNotification(since: nil)
+        }
+        updateSleepPrevention()
+    }
+
+    /// Median production window of the last stored days before today.
+    private func currentUsualProduction() -> UsualProduction? {
+        let today = DayRecord.dayKey(for: .now)
+        if let usualProduction, usualProduction.day == today { return usualProduction.value }
+        var descriptor = FetchDescriptor<DayRecord>(
+            predicate: #Predicate { $0.day < today },
+            sortBy: [SortDescriptor(\.day, order: .reverse)]
+        )
+        descriptor.fetchLimit = 7
+        let windows = ((try? modelContainer.mainContext.fetch(descriptor)) ?? []).compactMap(\.curve.productionWindow)
+        let value = UsualProduction(windows: windows)
+        usualProduction = (today, value)
+        return value
+    }
+
+    /// Both messages share one identifier, so the recovery replaces the alert in Notification Center.
+    /// - Parameter since: Start of the outage; `nil` once it is over.
+    private func postOutageNotification(since: Date?) async {
+        let center = UNUserNotificationCenter.current()
+        do {
+            guard try await center.requestAuthorization(options: [.alert, .sound]) else { return }
+            let content = UNMutableNotificationContent()
+            if let since {
+                let time = since.formatted(date: Calendar.current.isDateInToday(since) ? .omitted : .abbreviated, time: .shortened)
+                content.title = String(localized: "Solar data not recorded")
+                content.body = String(localized: "The DTU has not answered since \(time).")
+                content.sound = .default
+            } else {
+                content.title = String(localized: "Solar data recorded again")
+                content.body = String(localized: "The DTU answers again.")
+            }
+            try await center.add(UNNotificationRequest(identifier: Self.outageNotificationID, content: content, trigger: nil))
+        } catch {
+            Log.bridge.error("Outage notification failed: \(String(describing: error), privacy: .public)")
+        }
+    }
+
     // MARK: - Sleep
 
     /// Keeps the Mac from idle-sleeping while the inverter produces, so the curve is captured until
     /// dusk. Also held while connecting, so a scheduled wake (`pmset repeat`) lasts until the first
-    /// request has either succeeded or the DTU counts as offline.
+    /// request has either succeeded or the DTU counts as offline, and during the usual production
+    /// period, so an outage is noticed and the curve fetched once the DTU is back.
     private func updateSleepPrevention() {
-        let shouldPrevent = dtuStatus != .offline
+        let shouldPrevent = dtuStatus != .offline || currentUsualProduction()?.contains(.now) == true
         if shouldPrevent, sleepActivity == nil {
             sleepActivity = ProcessInfo.processInfo.beginActivity(
                 options: .idleSystemSleepDisabled,

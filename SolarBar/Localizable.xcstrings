@@ -841,6 +841,26 @@
         }
       }
     },
+    "Solar data not recorded" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solardaten werden nicht erfasst"
+          }
+        }
+      }
+    },
+    "Solar data recorded again" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solardaten werden wieder erfasst"
+          }
+        }
+      }
+    },
     "SolarBar does not need the cloud; you may block the inverter's internet access in your router." : {
       "localizations" : {
         "de" : {
@@ -897,6 +917,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die DTU (Data Transfer Unit) verbindet den Wechselrichter mit dem Netzwerk. Bei den HMS-W-Modellen ist sie das eingebaute WLAN-Modul."
+          }
+        }
+      }
+    },
+    "The DTU answers again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die DTU antwortet wieder."
+          }
+        }
+      }
+    },
+    "The DTU has not answered since %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die DTU antwortet seit %@ nicht."
           }
         }
       }

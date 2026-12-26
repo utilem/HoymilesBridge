@@ -83,9 +83,48 @@ extension ProductionWindow {
         return local - Int(calendar.timeZone.daylightSavingTimeOffset(for: date) / 60)
     }
 
-    private static func median(_ values: [Int]) -> Int {
+    static func median(_ values: [Int]) -> Int {
         let sorted = values.sorted()
         let middle = sorted.count / 2
         return sorted.count.isMultiple(of: 2) ? (sorted[middle - 1] + sorted[middle]) / 2 : sorted[middle]
+    }
+}
+
+/// Typical daily production period in standard-time minutes after midnight.
+public struct UsualProduction: Sendable, Equatable {
+    public var start: Int
+    public var end: Int
+
+    public init(start: Int, end: Int) {
+        self.start = start
+        self.end = end
+    }
+
+    /// Median of the given days' windows; `nil` for fewer than `minimumDays`.
+    public init?(windows: [ProductionWindow], minimumDays: Int = 4, calendar: Calendar = .current) {
+        guard windows.count >= minimumDays, minimumDays > 0 else { return nil }
+        start = ProductionWindow.median(windows.map { ProductionWindow.standardMinutes(of: $0.first, calendar: calendar) })
+        end = ProductionWindow.median(windows.map { ProductionWindow.standardMinutes(of: $0.last, calendar: calendar) })
+    }
+
+    /// Whether the time of day of `date` lies in the period shrunk by `margin` on both sides.
+    public func contains(_ date: Date, margin: Duration = .zero, calendar: Calendar = .current) -> Bool {
+        let minutes = ProductionWindow.standardMinutes(of: date, calendar: calendar)
+        let margin = Int(margin.components.seconds / 60)
+        return minutes >= start + margin && minutes <= end - margin
+    }
+
+    /// Whether a DTU unreachable since `since` counts as an outage at `now`: it has been unreachable
+    /// for at least `grace`, all of it within the period shrunk by `margin`. The margin keeps dusk,
+    /// dawn and dark mornings from raising false alarms.
+    public func isOutage(
+        since: Date, now: Date,
+        grace: Duration = .seconds(20 * 60), margin: Duration = .seconds(30 * 60),
+        calendar: Calendar = .current
+    ) -> Bool {
+        let checkpoint = now.addingTimeInterval(-TimeInterval(grace.components.seconds))
+        return since <= checkpoint
+            && contains(checkpoint, margin: margin, calendar: calendar)
+            && contains(now, margin: margin, calendar: calendar)
     }
 }

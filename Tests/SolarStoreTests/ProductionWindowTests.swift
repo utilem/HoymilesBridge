@@ -79,3 +79,32 @@ private func december(_ days: ClosedRange<Int>) -> [String: ProductionWindow] {
     #expect(ProductionWindow.incompleteDays(in: windows, today: key(month: 4, 1), tolerance: .seconds(30 * 60),
                                             calendar: berlin).isEmpty)
 }
+
+// MARK: - Usual production
+
+/// 8:50–16:10 local (= standard) time in December.
+private let usual = UsualProduction(start: 8 * 60 + 50, end: 16 * 60 + 10)
+
+@Test func usualProductionIsTheMedianWindow() {
+    #expect(UsualProduction(windows: Array(december(10...16).values), calendar: berlin)
+            == UsualProduction(start: 8 * 60 + 55, end: 16 * 60 + 6))
+    #expect(UsualProduction(windows: Array(december(10...12).values), calendar: berlin) == nil)
+}
+
+@Test func outageNeedsTheGracePeriodWithinDaylight() {
+    #expect(!usual.isOutage(since: date(21, 9, 40), now: date(21, 9, 55), calendar: berlin))
+    #expect(usual.isOutage(since: date(21, 9, 40), now: date(21, 10, 0), calendar: berlin))
+}
+
+/// Offline since the previous evening: reported once the morning margin and the grace period have passed.
+@Test func overnightOutageIsReportedInTheMorning() {
+    let since = date(20, 16, 30)
+    #expect(!usual.isOutage(since: since, now: date(21, 9, 30), calendar: berlin))
+    #expect(!usual.isOutage(since: since, now: date(21, 9, 39), calendar: berlin))
+    #expect(usual.isOutage(since: since, now: date(21, 9, 40), calendar: berlin))
+}
+
+@Test func duskIsNoOutage() {
+    #expect(!usual.isOutage(since: date(21, 15, 30), now: date(21, 16, 0), calendar: berlin))
+    #expect(!usual.isOutage(since: date(21, 15, 0), now: date(21, 15, 45), calendar: berlin))
+}

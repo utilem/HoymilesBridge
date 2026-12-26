@@ -57,8 +57,8 @@ Dependencies point inwards: `Server` uses all features, features use `Transport`
 
 | State | Lifetime | Owner |
 |---|---|---|
-| `AccessoryIdentity`, `SetupCode`, `pairings`, `c#` | persistent | `HAPAccessoryState` → `HAPStorage` (JSON) |
-| `HAPAccessoryDatabase` (values) | process | `HAPAccessoryState.database`, rebuilt by the app on every start |
+| `AccessoryIdentity`, `SetupCode`, `pairings`, `c#`, database digest | persistent | `HAPAccessoryState` → `HAPStorage` (JSON) |
+| `HAPAccessoryDatabase` (values) | process | `HAPAccessoryState.database`, rebuilt by the app on every start; `adopt(_:)` increments `c#` when its digest changes |
 | Pair Setup lock, failed attempts | process | `HAPAccessoryState`, rules in `Pairing/Setup/PairSetupRules.swift` |
 | Parser buffer, running Setup/Verify session, `SecureChannel`, `controller`, `subscriptions` | connection | `HAPConnection` |
 

@@ -77,6 +77,8 @@ private struct StoredAccessory: Codable {
     var signingKey: Data
     var setupCode: String
     var configurationNumber: UInt32
+    /// Optional, so files written before it existed still load.
+    var databaseDigest: String?
     var pairings: [StoredPairing]
 
     init(_ state: HAPAccessoryState) {
@@ -85,6 +87,7 @@ private struct StoredAccessory: Codable {
         signingKey = state.identity.signingKey.rawRepresentation
         setupCode = state.setupCode.description
         configurationNumber = state.configurationNumber
+        databaseDigest = state.databaseDigest
         pairings = state.pairings.values
             .sorted { $0.identifier < $1.identifier }
             .map { StoredPairing(identifier: $0.identifier, publicKey: Data($0.publicKey), isAdmin: $0.isAdmin) }
@@ -110,7 +113,8 @@ private struct StoredAccessory: Codable {
             identity: AccessoryIdentity(deviceID: deviceID, signingKey: key),
             setupCode: code,
             pairings: byID,
-            configurationNumber: configurationNumber
+            configurationNumber: configurationNumber,
+            databaseDigest: databaseDigest
         )
     }
 }

@@ -38,6 +38,30 @@ private func cleanUp(_ storage: HAPStorage) {
     #expect(loaded.configurationNumber == 5)
 }
 
+/// A changed database bumps `c#` exactly once, also across a save and reload.
+@Test func adoptingAChangedDatabaseIncrementsConfigurationNumber() throws {
+    let storage = temporaryStorage()
+    defer { cleanUp(storage) }
+    let lightOnly = HAPAccessoryDatabase.lightSensor(
+        name: "PV", manufacturer: "Hoymiles", model: "HMS", serialNumber: "1", firmwareRevision: "1.0"
+    )
+    let withFaultSensor = HAPAccessoryDatabase.lightSensor(
+        name: "PV", manufacturer: "Hoymiles", model: "HMS", serialNumber: "1", firmwareRevision: "1.0",
+        faultSensorName: "Recording"
+    )
+
+    var state = try storage.loadOrCreate()
+    #expect(state.adopt(lightOnly))
+    #expect(state.configurationNumber == 2)
+    try storage.save(state)
+
+    state = try #require(try storage.load())
+    #expect(!state.adopt(lightOnly))
+    #expect(state.configurationNumber == 2)
+    #expect(state.adopt(withFaultSensor))
+    #expect(state.configurationNumber == 3)
+}
+
 @Test func fileIsOnlyReadableByOwner() throws {
     let storage = temporaryStorage()
     defer { cleanUp(storage) }

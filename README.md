@@ -298,6 +298,11 @@ for how the pieces fit together. The tests in `Tests/HAPKitTests/` mirror this l
 - At night the inverter is off and requests fail or time out. That is expected; the bridge then
   reports 0 W and polls less often until the DTU answers again.
 - The Home app shows light levels rounded to whole lux, so 4.4 W appears as 4 lux.
+- Outage alert: if the DTU does not answer for 20 minutes during the usual production period
+  (median of the last 7 recorded days, 30 minutes margin at dawn and dusk), SolarBar posts a
+  notification on the Mac and opens the contact sensor "Solar-Erfassung" of the accessory. Turn
+  on its notifications in the Home app to get the alert on iPhone and Apple Watch, too. During
+  the usual production period the Mac does not idle-sleep, even while the DTU is offline.
 - Newer firmware can enable encrypted communication (AES-GCM). This device currently answers
   unencrypted; if that changes after an update, see `crypt_util.py` in hoymiles-wifi.
 

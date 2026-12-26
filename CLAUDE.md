@@ -32,7 +32,9 @@ Read the live data of my balcony solar plant (Hoymiles micro-inverter) locally a
   `#if WEATHERKIT`; plant location in SolarBar settings, shared via iCloud key-value storage
   (both apps use the store of `<prefix>.SolarBar`, see `SolarBar/Config/Identifiers.xcconfig`)
 - HAPKit architecture: see `Sources/HAPKit/ARCHITECTURE.md` – read it only when needed
-- Bridge maps 1 W = 1 lux onto a light sensor (aid 1, iid 11); persistent state in
+- Bridge maps 1 W = 1 lux onto a light sensor (aid 1, iid 11); a contact sensor (iid 14,
+  "Solar-Erfassung") opens when the DTU is unreachable ≥ 20 min during the usual production
+  period (median of the last 7 days) – plus a Mac notification; persistent state in
   `~/Library/Application Support/HoymilesBridge/accessory.json`
 - Logging: subsystem `local.hoymiles-bridge`, categories `bridge`/`hap`/`dtu`/`weather`
 

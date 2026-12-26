@@ -31,6 +31,25 @@ private func decode(_ database: HAPAccessoryDatabase) throws -> [[String: Any]] 
     #expect(Set(iids).count == iids.count)
 }
 
+@Test func faultSensorIsAnEventingContactSensor() throws {
+    let database = HAPAccessoryDatabase.lightSensor(
+        name: "Balkonkraftwerk", manufacturer: "Hoymiles", model: "HMS-800W-2T",
+        serialNumber: "1234567890", firmwareRevision: "1.0.8", faultSensorName: "Recording"
+    )
+    let services = try #require(try decode(database)[0]["services"] as? [[String: Any]])
+    #expect(services.map { $0["type"] as? String } == ["3E", "A2", "84", "80"])
+    let characteristics = services.flatMap { $0["characteristics"] as? [[String: Any]] ?? [] }
+    let iids = services.compactMap { $0["iid"] as? Int } + characteristics.compactMap { $0["iid"] as? Int }
+    #expect(Set(iids).count == iids.count)
+
+    let contact = try #require(characteristics.first { $0["type"] as? String == "6A" })
+    #expect(contact["iid"] as? Int == HAPAccessoryDatabase.faultContactID.iid)
+    #expect(contact["format"] as? String == "uint8")
+    #expect(contact["perms"] as? [String] == ["pr", "ev"])
+    #expect(contact["value"] as? Int == 0)
+    #expect(database.characteristic(HAPAccessoryDatabase.faultContactID) != nil)
+}
+
 @Test func identifyIsWriteOnlyWithoutValue() throws {
     let services = try #require(try decode(makeDatabase())[0]["services"] as? [[String: Any]])
     let information = try #require(services[0]["characteristics"] as? [[String: Any]])

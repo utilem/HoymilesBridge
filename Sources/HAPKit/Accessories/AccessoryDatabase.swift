@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// Value of a characteristic as it appears in HAP JSON.
@@ -128,6 +129,14 @@ public struct HAPAccessoryDatabase: Sendable, Equatable, Encodable {
         return (try? Array(encoder.encode(self))) ?? []
     }
 
+    /// SHA-256 of the sorted JSON, stable across launches as long as structure and values are equal.
+    public func digest() -> String {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        let data = (try? encoder.encode(self)) ?? Data()
+        return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
     public func characteristic(_ id: HAPCharacteristicID) -> HAPCharacteristic? {
         for accessory in accessories where accessory.aid == id.aid {
             for service in accessory.services {
@@ -161,10 +170,15 @@ extension HAPAccessoryDatabase {
     /// HAP requires lux in 0.0001...100000; 0 is not a valid value.
     public static let minimumLux = 0.0001
     public static let maximumLux = 100_000.0
+    /// Contact Sensor State of the optional status sensor: 0 = contact (all fine), 1 = no contact (fault).
+    public static let faultContactID = HAPCharacteristicID(aid: 1, iid: 14)
 
     /// A single accessory with one light sensor service.
+    /// - Parameter faultSensorName: Adds a contact sensor that opens on a fault. The Home app can
+    ///   notify about it on every device, unlike a characteristic such as Status Fault.
     public static func lightSensor(
-        name: String, manufacturer: String, model: String, serialNumber: String, firmwareRevision: String
+        name: String, manufacturer: String, model: String, serialNumber: String, firmwareRevision: String,
+        faultSensorName: String? = nil
     ) -> HAPAccessoryDatabase {
         let information = HAPService(iid: 1, type: "3E", characteristics: [
             HAPCharacteristic(iid: 2, type: "14", format: .bool, perms: [.write]),
@@ -184,9 +198,24 @@ extension HAPAccessoryDatabase {
             ),
             .string(iid: 12, type: "23", name),
         ])
+        var services = [information, protocolInformation, sensor]
+        if let faultSensorName {
+            services.append(HAPService(iid: 13, type: "80", characteristics: [
+                HAPCharacteristic(
+                    iid: faultContactID.iid, type: "6A", format: .uint8, perms: [.read, .events],
+                    value: faultContact(false), minValue: 0, maxValue: 1
+                ),
+                .string(iid: 15, type: "23", faultSensorName),
+            ]))
+        }
         return HAPAccessoryDatabase(accessories: [
-            HAPAccessory(aid: lightLevelID.aid, services: [information, protocolInformation, sensor]),
+            HAPAccessory(aid: lightLevelID.aid, services: services),
         ])
+    }
+
+    /// Value of the status sensor's Contact Sensor State.
+    public static func faultContact(_ isFault: Bool) -> HAPValue {
+        .int(isFault ? 1 : 0)
     }
 
     /// Clamps a lux value to the valid HAP range for the light level characteristic.
