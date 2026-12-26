@@ -1,6 +1,37 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%lld incomplete" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld unvollständig"
+          }
+        }
+      }
+    },
+    "%lld:00" : {
+      "comment" : "Hour on the time axis, 24-hour clock",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Uhr"
+          }
+        }
+      }
+    },
+    "by month end" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zum Monatsende"
+          }
+        }
+      }
+    },
     "Click a day to show its power curve" : {
       "localizations" : {
         "de" : {
@@ -67,6 +98,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Netzspannung und -frequenz"
+          }
+        }
+      }
+    },
+    "Incomplete" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unvollständig"
+          }
+        }
+      }
+    },
+    "Incomplete recording: power only from %@ to %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unvollständig erfasst: Leistung nur von %1$@ bis %2$@"
+          }
+        }
+      }
+    },
+    "Incomplete recording: power only since %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unvollständig erfasst: Leistung erst ab %@"
           }
         }
       }
@@ -207,6 +268,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vorheriger Tag"
+          }
+        }
+      }
+    },
+    "Projected" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hochrechnung"
           }
         }
       }

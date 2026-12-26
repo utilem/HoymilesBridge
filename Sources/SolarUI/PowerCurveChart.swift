@@ -122,9 +122,13 @@ public struct PowerCurveChart: View {
             .allowsHitTesting(false)
         }
         .chartXAxis {
-            AxisMarks(values: .stride(by: .hour, count: 3)) {
+            AxisMarks(values: .stride(by: .hour, count: 3)) { value in
                 AxisGridLine()
-                AxisValueLabel(format: .dateTime.hour())
+                AxisValueLabel {
+                    if let date = value.as(Date.self) {
+                        Text(Self.hourLabel(for: date))
+                    }
+                }
             }
         }
         .chartYAxis {
@@ -168,6 +172,17 @@ public struct PowerCurveChart: View {
                         .position(x: plot.minX + x, y: plot.minY + 8)
                 }
             }
+        }
+    }
+
+    /// `.dateTime.hour()` pads 24-hour locales ("08 Uhr" next to "11 Uhr"), so those get the bare hour.
+    private static func hourLabel(for date: Date) -> String {
+        switch Locale.current.hourCycle {
+        case .zeroToTwentyThree, .oneToTwentyFour:
+            let hour = Calendar.current.component(.hour, from: date)
+            return String(localized: "\(hour):00", bundle: .module, comment: "Hour on the time axis, 24-hour clock")
+        default:
+            return date.formatted(.dateTime.hour())
         }
     }
 

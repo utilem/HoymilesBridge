@@ -15,6 +15,9 @@ public struct HistoryView: View {
     @State private var anchor = Date.now
     @State private var selectedDate: Date?
     @State private var pinnedDay: String?
+    /// Cached, since it needs every stored curve decoded.
+    @State private var recordWindows: [String: ProductionWindow] = [:]
+    @State private var incompleteDays: Set<String> = []
     private let live: LiveSnapshot?
     
     /// - Parameter live: The Mac's live data on the iPhone; replaces today's CloudKit copy, which can lag behind by hours.
@@ -41,6 +44,14 @@ public struct HistoryView: View {
         .onChange(of: selectedDate) { _, date in
             if let date { pinnedDay = DayRecord.dayKey(for: date) }
         }
+        .onChange(of: records.map(\.updatedAt), initial: true) {
+            recordWindows = Dictionary(
+                records.compactMap { record in record.curve.productionWindow.map { (record.day, $0) } },
+                uniquingKeysWith: { first, _ in first }
+            )
+            updateIncompleteDays()
+        }
+        .onChange(of: live?.date) { updateIncompleteDays() }
     }
     
     private var content: some View {
@@ -133,25 +144,43 @@ public struct HistoryView: View {
 #endif
     }
     
+    /// Incomplete days and today count towards energy and peak, but not towards the average.
     @ViewBuilder
     private var statistics: some View {
-        let total = periodYields.aggregated(by: .year).first
-        statistic("Energy", value: SolarFormat.format(total?.energyKWh ?? 0, digits: 2, unit: "kWh"))
-        statistic("Days recorded", value: (total?.days ?? 0).formatted())
-        statistic("Peak", value: SolarFormat.format(total?.peakPower ?? 0, digits: 0, unit: "W"))
-        if let total, total.days > 0 {
-            statistic("Daily average", value: SolarFormat.format(total.energyKWh / Double(total.days), digits: 2, unit: "kWh"))
+        let days = periodDays
+        let incompleteCount = days.count { incompleteDays.contains($0.period) }
+        let average = dailyAverage(of: days)
+        statistic("Energy", value: SolarFormat.format(Double(days.reduce(0) { $0 + $1.energyWh }) / 1000, digits: 2, unit: "kWh"))
+        statistic("Days recorded", value: days.count.formatted(),
+                  detail: incompleteCount > 0 ? String(localized: "\(incompleteCount) incomplete", bundle: .module) : nil)
+        statistic("Peak", value: SolarFormat.format(days.map(\.peakPower).max() ?? 0, digits: 0, unit: "W"))
+        if let average {
+            statistic("Daily average", value: SolarFormat.format(average / 1000, digits: 2, unit: "kWh"))
+        }
+        if let projection = monthProjection(days: days, average: average) {
+            statistic("Projected", value: "≈ " + SolarFormat.format(projection / 1000, digits: 1, unit: "kWh"),
+                      detail: String(localized: "by month end", bundle: .module))
         }
     }
     
     private var yieldChart: some View {
-        Chart(periodYields) { yield in
+        let shownPeriod = shownDay?.period
+        return Chart(periodYields) { yield in
             if let date = Self.date(fromKey: yield.period) {
+                let isIncomplete = scope == .month && incompleteDays.contains(yield.period)
                 BarMark(
                     x: .value(Text("Date", bundle: .module), date, unit: scope == .month ? .day : .month),
                     y: .value(Text("Energy", bundle: .module), yield.energyKWh)
                 )
-                .foregroundStyle(yield.period == shownDay?.period ? Color.orange : Color.orange.opacity(0.6))
+                .foregroundStyle(Color.orange.opacity((yield.period == shownPeriod ? 1 : 0.6) * (isIncomplete ? 0.45 : 1)))
+                .annotation(position: .top, spacing: 2) {
+                    if isIncomplete {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.system(size: 8))
+                            .foregroundStyle(.secondary)
+                            .accessibilityLabel(Text("Incomplete", bundle: .module))
+                    }
+                }
             }
         }
         .chartXScale(domain: periodInterval.start...periodInterval.end)
@@ -202,6 +231,7 @@ public struct HistoryView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
 #endif
+                incompleteHint(day: day.period)
                 PowerCurveChart(samples: samples(for: day.period))
             }
         } else {
@@ -252,7 +282,26 @@ public struct HistoryView: View {
         .monospacedDigit()
     }
     
-    private func statistic(_ title: LocalizedStringKey, value: String) -> some View {
+    @ViewBuilder
+    private func incompleteHint(day: String) -> some View {
+        if incompleteDays.contains(day), let window = windows[day] {
+            let first = window.first.formatted(date: .omitted, time: .shortened)
+            let last = window.last.formatted(date: .omitted, time: .shortened)
+            Label {
+                if day == DayRecord.dayKey(for: .now) {
+                    Text("Incomplete recording: power only since \(first)", bundle: .module)
+                } else {
+                    Text("Incomplete recording: power only from \(first) to \(last)", bundle: .module)
+                }
+            } icon: {
+                Image(systemName: "exclamationmark.triangle")
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        }
+    }
+
+    private func statistic(_ title: LocalizedStringKey, value: String, detail: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title, bundle: .module)
                 .font(.caption)
@@ -260,6 +309,11 @@ public struct HistoryView: View {
             Text(value)
                 .font(.title3)
                 .monospacedDigit()
+            if let detail {
+                Text(detail)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
         }
     }
     
@@ -293,10 +347,46 @@ public struct HistoryView: View {
         return days
     }
     
+    /// Recorded days of the shown month or year.
+    private var periodDays: [PeriodYield] {
+        daySummaries.filter { $0.period.hasPrefix(periodKey) }
+    }
+
     /// Days of the month or months of the year.
     private var periodYields: [PeriodYield] {
-        let days = daySummaries.filter { $0.period.hasPrefix(periodKey) }
-        return scope == .month ? days : days.aggregated(by: .month)
+        scope == .month ? periodDays : periodDays.aggregated(by: .month)
+    }
+
+    /// Production windows of the stored days, today's from the live data if available.
+    private var windows: [String: ProductionWindow] {
+        var windows = recordWindows
+        if let today = liveToday {
+            windows[today.summary.period] = ProductionWindow(samples: today.samples)
+        }
+        return windows
+    }
+
+    private func updateIncompleteDays() {
+        incompleteDays = ProductionWindow.incompleteDays(in: windows, today: DayRecord.dayKey(for: .now))
+    }
+
+    /// Mean yield in Wh of the complete days before today; `nil` without any.
+    private func dailyAverage(of days: [PeriodYield]) -> Double? {
+        let today = DayRecord.dayKey(for: .now)
+        let complete = days.filter { $0.period < today && !incompleteDays.contains($0.period) }
+        guard !complete.isEmpty else { return nil }
+        return Double(complete.reduce(0) { $0 + $1.energyWh }) / Double(complete.count)
+    }
+
+    /// Yield in Wh expected by the end of the current month: the days before today as recorded,
+    /// today and the remaining days at the daily average.
+    private func monthProjection(days: [PeriodYield], average: Double?) -> Double? {
+        guard scope == .month, isCurrentPeriod, let average,
+              let daysInMonth = Calendar.current.range(of: .day, in: .month, for: .now)?.count else { return nil }
+        let today = DayRecord.dayKey(for: .now)
+        let recorded = days.filter { $0.period < today }.reduce(0) { $0 + $1.energyWh }
+        let remaining = daysInMonth - Calendar.current.component(.day, from: .now) + 1
+        return Double(recorded) + average * Double(remaining)
     }
     
     /// The clicked day, otherwise the latest recorded day of the month.
