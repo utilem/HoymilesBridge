@@ -1,6 +1,26 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ above the %@ average by this time" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ über dem %2$@-Schnitt zu dieser Uhrzeit"
+          }
+        }
+      }
+    },
+    "%@ below the %@ average by this time" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ unter dem %2$@-Schnitt zu dieser Uhrzeit"
+          }
+        }
+      }
+    },
     "%@ · %@" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -630,6 +650,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Offline · %@"
+          }
+        }
+      }
+    },
+    "On par with the %@ average by this time" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie der %@-Schnitt zu dieser Uhrzeit"
           }
         }
       }

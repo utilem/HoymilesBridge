@@ -9,6 +9,9 @@ struct TodayView: View {
     let lastImport: Date?
     let liveClient: LiveClient
     @Query private var records: [DayRecord]
+    /// This month's days before today, plus a week before the month for judging completeness.
+    @Query private var recentRecords: [DayRecord]
+    private let day: String
     @State private var showsInverter = false
 #if WEATHERKIT
     @AppStorage("showsWeather") private var showsWeather = true
@@ -19,7 +22,30 @@ struct TodayView: View {
     init(day: String, lastImport: Date?, liveClient: LiveClient) {
         self.lastImport = lastImport
         self.liveClient = liveClient
+        self.day = day
         _records = Query(filter: #Predicate<DayRecord> { $0.day == day })
+        let calendar = Calendar.current
+        let monthStart = calendar.dateInterval(of: .month, for: .now)?.start ?? .now
+        let from = DayRecord.dayKey(for: calendar.date(byAdding: .day, value: -7, to: monthStart) ?? monthStart)
+        _recentRecords = Query(filter: #Predicate<DayRecord> { $0.day >= from && $0.day < day })
+    }
+
+    /// Today against the complete days of this month up to the same time of day.
+    private func monthComparison(today samples: [DayCurve.Sample]) -> TodayComparison? {
+        var windows: [String: ProductionWindow] = [:]
+        var curves: [String: [DayCurve.Sample]] = [:]
+        for record in recentRecords where (curves[record.day]?.count ?? -1) < record.sampleCount {
+            let curve = record.curve
+            curves[record.day] = curve.samples
+            windows[record.day] = curve.productionWindow
+        }
+        if let window = ProductionWindow(samples: samples) { windows[day] = window }
+        let incomplete = ProductionWindow.incompleteDays(in: windows, today: day)
+        let month = day.prefix(7)
+        let references = curves
+            .filter { $0.key.hasPrefix(month) && !incomplete.contains($0.key) }
+            .map(\.value)
+        return TodayComparison(today: samples, references: references, now: .now)
     }
     
     /// Duplicates may exist briefly until the next deduplication; prefer the longest curve.
@@ -93,22 +119,28 @@ struct TodayView: View {
         let showsLiveSection = live.map { $0.isOnline && !$0.ports.isEmpty } ?? false
         return List {
             Section {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(SolarFormat.format(Double(dailyEnergyWh) / 1000, digits: 2, unit: "kWh"))
-                        .font(.largeTitle.bold())
-                    Spacer()
-                    if let current {
-                        VStack(alignment: .trailing) {
-                            Text(SolarFormat.format(current.power, digits: 0, unit: "W"))
-                                .font(.title3)
-                            Text(current.date, format: .dateTime.hour().minute())
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                // One row, so the comparison sits right under the yield it describes.
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(SolarFormat.format(Double(dailyEnergyWh) / 1000, digits: 2, unit: "kWh"))
+                            .font(.largeTitle.bold())
+                        Spacer()
+                        if let current {
+                            VStack(alignment: .trailing) {
+                                Text(SolarFormat.format(current.power, digits: 0, unit: "W"))
+                                    .font(.title3)
+                                Text(current.date, format: .dateTime.hour().minute())
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
                         }
                     }
+                    .monospacedDigit()
+                    if let comparison = monthComparison(today: samples) {
+                        comparisonLabel(comparison)
+                    }
                 }
-                .monospacedDigit()
-                PowerCurveChart(samples: samples, forecast: forecast)
+                PowerCurveChart(samples: samples, forecast: forecast, marksPeak: true)
                     .frame(height: 240)
             } footer: {
                 HStack {
@@ -145,6 +177,24 @@ struct TodayView: View {
         }
     }
     
+    /// Differences within ±3 % count as average.
+    @ViewBuilder
+    private func comparisonLabel(_ comparison: TodayComparison) -> some View {
+        let month = Date.now.formatted(.dateTime.month(.wide))
+        let percent = abs(comparison.change).formatted(.percent.precision(.fractionLength(0)))
+        Group {
+            if comparison.change >= 0.03 {
+                Label("\(percent) above the \(month) average by this time", systemImage: "arrow.up.right")
+            } else if comparison.change <= -0.03 {
+                Label("\(percent) below the \(month) average by this time", systemImage: "arrow.down.right")
+            } else {
+                Label("On par with the \(month) average by this time", systemImage: "equal")
+            }
+        }
+        .font(.subheadline)
+        .foregroundStyle(.secondary)
+    }
+
     /// Mirrors the DTU status reported by the Mac, so the iPhone shows "Offline" exactly when the Mac does.
     @ViewBuilder
     private func sourceLabel(_ live: LiveSnapshot) -> some View {

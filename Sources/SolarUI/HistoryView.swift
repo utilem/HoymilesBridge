@@ -148,23 +148,51 @@ public struct HistoryView: View {
     @ViewBuilder
     private var statistics: some View {
         let days = periodDays
+        let energyWh = Double(days.reduce(0) { $0 + $1.energyWh })
         let incompleteCount = days.count { incompleteDays.contains($0.period) }
         let average = dailyAverage(of: days)
-        statistic("Energy", value: SolarFormat.format(Double(days.reduce(0) { $0 + $1.energyWh }) / 1000, digits: 2, unit: "kWh"))
+        let projection = monthProjection(days: days, average: average)
+        // The running month is compared by its projection, finished months by their yield.
+        statistic("Energy", value: SolarFormat.format(energyWh / 1000, digits: 2, unit: "kWh"),
+                  detail: isCurrentPeriod ? nil : previousMonthComparison(energyWh))
         statistic("Days recorded", value: days.count.formatted(),
                   detail: incompleteCount > 0 ? String(localized: "\(incompleteCount) incomplete", bundle: .module) : nil)
         statistic("Peak", value: SolarFormat.format(days.map(\.peakPower).max() ?? 0, digits: 0, unit: "W"))
         if let average {
             statistic("Daily average", value: SolarFormat.format(average / 1000, digits: 2, unit: "kWh"))
         }
-        if let projection = monthProjection(days: days, average: average) {
-            statistic("Projected", value: "≈ " + SolarFormat.format(projection / 1000, digits: 1, unit: "kWh"),
-                      detail: String(localized: "by month end", bundle: .module))
+        if let projection {
+            statistic("Month-end projection", value: "≈ " + SolarFormat.format(projection / 1000, digits: 1, unit: "kWh"),
+                      detail: previousMonthComparison(projection))
         }
+    }
+
+    /// E.g. "+12 % vs. November"; `nil` outside the month view or without data for the previous month.
+    private func previousMonthComparison(_ energyWh: Double) -> String? {
+        guard scope == .month,
+              let previous = Calendar.current.date(byAdding: .month, value: -1, to: anchor) else { return nil }
+        let key = String(DayRecord.dayKey(for: previous).prefix(7))
+        let previousWh = daySummaries.filter { $0.period.hasPrefix(key) }.reduce(0) { $0 + $1.energyWh }
+        guard previousWh > 0 else { return nil }
+        let change = (energyWh / Double(previousWh) - 1)
+            .formatted(.percent.precision(.fractionLength(0)).sign(strategy: .always()))
+        return String(localized: "\(change) vs. \(previous.formatted(.dateTime.month(.wide)))", bundle: .module)
+    }
+
+    /// Best and weakest complete day of the month before today; `nil` with fewer than three.
+    private var extremeDays: (best: String, weakest: String)? {
+        guard scope == .month else { return nil }
+        let today = DayRecord.dayKey(for: .now)
+        let complete = periodDays.filter { $0.period < today && !incompleteDays.contains($0.period) }
+        guard complete.count >= 3,
+              let best = complete.max(by: { $0.energyWh < $1.energyWh }),
+              let weakest = complete.min(by: { $0.energyWh < $1.energyWh }) else { return nil }
+        return (best.period, weakest.period)
     }
     
     private var yieldChart: some View {
         let shownPeriod = shownDay?.period
+        let extremes = extremeDays
         return Chart(periodYields) { yield in
             if let date = Self.date(fromKey: yield.period) {
                 let isIncomplete = scope == .month && incompleteDays.contains(yield.period)
@@ -179,6 +207,16 @@ public struct HistoryView: View {
                             .font(.system(size: 8))
                             .foregroundStyle(.secondary)
                             .accessibilityLabel(Text("Incomplete", bundle: .module))
+                    } else if yield.period == extremes?.best {
+                        Image(systemName: "arrowtriangle.up.fill")
+                            .font(.system(size: 8))
+                            .foregroundStyle(.orange)
+                            .accessibilityLabel(Text("Best day", bundle: .module))
+                    } else if yield.period == extremes?.weakest {
+                        Image(systemName: "arrowtriangle.down.fill")
+                            .font(.system(size: 8))
+                            .foregroundStyle(.secondary)
+                            .accessibilityLabel(Text("Weakest day", bundle: .module))
                     }
                 }
             }
@@ -232,7 +270,7 @@ public struct HistoryView: View {
                     .foregroundStyle(.secondary)
 #endif
                 incompleteHint(day: day.period)
-                PowerCurveChart(samples: samples(for: day.period))
+                PowerCurveChart(samples: samples(for: day.period), marksPeak: true)
             }
         } else {
 #if os(macOS)

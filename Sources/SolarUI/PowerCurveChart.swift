@@ -8,6 +8,7 @@ public struct PowerCurveChart: View {
     let showsAxes: Bool
     /// Daylight hours only; the chart then spans the whole daylight period.
     let forecast: [ForecastHour]
+    let marksPeak: Bool
     @State private var selectedDate: Date?
 
     /// Space above the curve for the weather symbols, as a fraction of the peak power.
@@ -18,9 +19,11 @@ public struct PowerCurveChart: View {
     ///   - showsAxes: Pass `false` for tiny layouts such as watch complications.
     ///     Hovering or dragging over the curve shows single values only when axes are shown.
     ///   - forecast: Hourly weather drawn behind the curve; night hours are ignored.
-    public init(samples: [DayCurve.Sample], showsAxes: Bool = true, forecast: [ForecastHour] = []) {
+    ///   - marksPeak: Marks the highest sample with a dot and its value, hidden while a value is selected.
+    public init(samples: [DayCurve.Sample], showsAxes: Bool = true, forecast: [ForecastHour] = [], marksPeak: Bool = false) {
         self.samples = samples
         self.showsAxes = showsAxes
+        self.marksPeak = marksPeak
         // The hour in which the sun rises can be reported as night; keep it, too.
         self.forecast = forecast.indices.filter { index in
             forecast[index].isDaylight || (index + 1 < forecast.count && forecast[index + 1].isDaylight)
@@ -47,6 +50,13 @@ public struct PowerCurveChart: View {
         return samples.min {
             abs($0.date.timeIntervalSince(selectedDate)) < abs($1.date.timeIntervalSince(selectedDate))
         }
+    }
+
+    /// The first sample with the highest power, if marked and nothing is selected.
+    private var shownPeak: DayCurve.Sample? {
+        guard marksPeak, selectedSample == nil,
+              let peak = samples.max(by: { $0.power < $1.power }), peak.power > 0 else { return nil }
+        return samples.first { $0.power == peak.power }
     }
 
     public var body: some View {
@@ -95,6 +105,14 @@ public struct PowerCurveChart: View {
                 .foregroundStyle(.orange)
                 .symbolSize(40)
             }
+            if let peak = shownPeak {
+                PointMark(
+                    x: .value(Text("Time", bundle: .module), peak.date),
+                    y: .value(Text("Power", bundle: .module), peak.power)
+                )
+                .foregroundStyle(.orange)
+                .symbolSize(30)
+            }
         }
         .chartXSelection(value: showsAxes ? $selectedDate : .constant(nil))
         // A plain SwiftUI overlay instead of a chart annotation, which rendered
@@ -103,6 +121,20 @@ public struct PowerCurveChart: View {
             GeometryReader { geometry in
                 if !forecast.isEmpty, let plotFrame = proxy.plotFrame {
                     forecastSymbols(proxy: proxy, plot: geometry[plotFrame])
+                }
+                if let peak = shownPeak, let plotFrame = proxy.plotFrame,
+                   let x = proxy.position(forX: peak.date), let y = proxy.position(forY: peak.power) {
+                    let plot = geometry[plotFrame]
+                    // Kept inside the plot, so a peak at the edge or the top stays readable.
+                    Text(SolarFormat.format(peak.power, digits: 0, unit: "W"))
+                        .font(.caption2.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(.orange)
+                        .fixedSize()
+                        .position(
+                            x: min(max(plot.minX + x, plot.minX + 22), plot.maxX - 22),
+                            y: max(plot.minY + y - 11, plot.minY + 6)
+                        )
                 }
                 if let selected = selectedSample,
                    let plotFrame = proxy.plotFrame,
