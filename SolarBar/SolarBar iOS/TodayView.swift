@@ -160,13 +160,17 @@ struct TodayView: View {
             if let live, showsLiveSection {
                 liveSection(live)
             }
+            // Its footer names the lifetime yield, which then no longer needs a row of its own.
+            if let totalEnergyWh, totalEnergyWh > 0 {
+                ImpactSection(equivalents: EnergyEquivalents(kWh: Double(totalEnergyWh) / 1000))
+            }
             Section {
                 if let peak = samples.max(by: { $0.power < $1.power }) {
                     LabeledContent("Peak") {
                         Text("\(SolarFormat.format(peak.power, digits: 0, unit: "W")) at \(peak.date.formatted(date: .omitted, time: .shortened))")
                     }
                 }
-                if let totalEnergyWh {
+                if let totalEnergyWh, totalEnergyWh <= 0 {
                     LabeledContent("Lifetime", value: SolarFormat.format(Double(totalEnergyWh) / 1000, digits: 1, unit: "kWh"))
                 }
                 if let lastImport {

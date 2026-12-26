@@ -21,6 +21,56 @@
         }
       }
     },
+    "%@ iPhone charges" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ iPhone-Ladungen"
+          }
+        }
+      }
+    },
+    "%@ km by electric car" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ km mit dem E-Auto"
+          }
+        }
+      }
+    },
+    "%@ litres of water boiled" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Liter Wasser gekocht"
+          }
+        }
+      }
+    },
+    "%@ loads of laundry at 40 °C" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Waschgänge bei 40 °C"
+          }
+        }
+      }
+    },
+    "%@ of a two-person household's yearly use" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ des Jahresverbrauchs eines 2-Personen-Haushalts"
+          }
+        }
+      }
+    },
     "%@ · %@" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -74,6 +124,36 @@
         }
       }
     },
+    "as much CO₂ as %@ trees bind in a year" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "so viel CO₂, wie %@ Bäume in einem Jahr binden"
+          }
+        }
+      }
+    },
+    "Assumes that every kilowatt-hour replaces grid electricity, as with a meter that runs backwards. Feed-in without compensation saves less." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geht davon aus, dass jede Kilowattstunde Netzstrom ersetzt – etwa bei einem Zähler, der rückwärts läuft. Bei Einspeisung ohne Vergütung ist die Ersparnis geringer."
+          }
+        }
+      }
+    },
+    "at %@/kWh" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bei %@/kWh"
+          }
+        }
+      }
+    },
     "Available" : {
       "localizations" : {
         "de" : {
@@ -90,6 +170,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Balkonkraftwerk"
+          }
+        }
+      }
+    },
+    "Based on %@ lifetime yield" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bezogen auf %@ Gesamtertrag"
           }
         }
       }
@@ -120,6 +210,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verbinde"
+          }
+        }
+      }
+    },
+    "CO₂ avoided" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CO₂ vermieden"
           }
         }
       }
@@ -180,6 +280,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "DTU-Firmware"
+          }
+        }
+      }
+    },
+    "Enter price" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preis eintragen"
           }
         }
       }
@@ -250,6 +360,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Von SolarBar auf dem Mac."
+          }
+        }
+      }
+    },
+    "German electricity mix" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strommix Deutschland"
           }
         }
       }
@@ -330,6 +450,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "iCloud"
+          }
+        }
+      }
+    },
+    "Impact" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilanz"
+          }
+        }
+      }
+    },
+    "Impact since commissioning" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilanz seit Inbetriebnahme"
           }
         }
       }
@@ -714,6 +854,16 @@
         }
       }
     },
+    "Price per kWh" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preis pro kWh"
+          }
+        }
+      }
+    },
     "Progress" : {
       "localizations" : {
         "de" : {
@@ -761,6 +911,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eingeschränkt"
+          }
+        }
+      }
+    },
+    "Rough averages: CO₂ with the German electricity mix 2025 (Umweltbundesamt, 0.344 kg/kWh), a tree binds about 12.5 kg CO₂ a year, an electric car uses 17 kWh per 100 km, an iPhone charge 15 Wh, a 40 °C wash 0.9 kWh, a two-person household 2,500 kWh a year, boiling a litre of water 0.11 kWh." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grobe Durchschnittswerte: CO₂ mit dem deutschen Strommix 2025 (Umweltbundesamt, 0,344 kg/kWh), ein Baum bindet etwa 12,5 kg CO₂ pro Jahr, ein E-Auto braucht 17 kWh pro 100 km, eine iPhone-Ladung 15 Wh, eine 40-°C-Wäsche 0,9 kWh, ein 2-Personen-Haushalt 2.500 kWh pro Jahr, 1 Liter Wasser zu kochen 0,11 kWh."
+          }
+        }
+      }
+    },
+    "Saved" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gespart"
+          }
+        }
+      }
+    },
+    "Savings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ersparnis"
           }
         }
       }
@@ -861,6 +1041,16 @@
         }
       }
     },
+    "Shows the next comparison" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt den nächsten Vergleich"
+          }
+        }
+      }
+    },
     "Signal" : {
       "localizations" : {
         "de" : {
@@ -937,6 +1127,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vorübergehend nicht verfügbar"
+          }
+        }
+      }
+    },
+    "That is about" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das entspricht etwa"
           }
         }
       }
