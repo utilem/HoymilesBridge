@@ -18,6 +18,7 @@ public struct HistoryView: View {
     /// Cached, since it needs every stored curve decoded.
     @State private var recordWindows: [String: ProductionWindow] = [:]
     @State private var incompleteDays: Set<String> = []
+    @AppStorage(ElectricityPrice.key) private var localPrice = 0.0
     private let live: LiveSnapshot?
     
     /// - Parameter live: The Mac's live data on the iPhone; replaces today's CloudKit copy, which can lag behind by hours.
@@ -32,7 +33,7 @@ public struct HistoryView: View {
 #if os(macOS)
             content
                 .padding()
-                .frame(minWidth: 560, minHeight: scope == .month ? 520 : 320)
+                .frame(minWidth: 680, minHeight: scope == .month ? 520 : 320)
 #else
             ScrollView {
                 content
@@ -164,6 +165,17 @@ public struct HistoryView: View {
         if let projection {
             statistic("Month-end projection", value: "≈ " + SolarFormat.format(projection / 1000, digits: 1, unit: "kWh"),
                       detail: previousMonthComparison(projection))
+        }
+        if energyWh > 0 {
+            let impact = EnergyEquivalents(kWh: energyWh / 1000)
+            let co2 = "≈ " + impact.co2Kilograms.formatted(.number.precision(.significantDigits(1...2))) + " kg"
+            // The price may only have been entered on another device, e.g. the iPhone.
+            if let price = localPrice > 0 ? localPrice : ElectricityPrice.stored {
+                statistic("Saved", value: "≈ " + ElectricityPrice.formatted(savings: impact.savings(pricePerKWh: price)),
+                          detail: co2 + " CO₂")
+            } else {
+                statistic("CO₂ avoided", value: co2)
+            }
         }
     }
 

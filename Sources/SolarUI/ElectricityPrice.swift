@@ -14,6 +14,15 @@ public enum ElectricityPrice {
         return cloud > 0 ? cloud : nil
     }
 
+    public static var currencyCode: String {
+        Locale.current.currency?.identifier ?? "EUR"
+    }
+
+    /// Whole units from 100 on, with cents below, so a winter day does not read "0 €".
+    public static func formatted(savings amount: Double) -> String {
+        amount.formatted(.currency(code: currencyCode).precision(.fractionLength(amount >= 100 ? 0 : 2)))
+    }
+
     /// Saves the price locally and in iCloud; `nil` or 0 removes it.
     public static func store(_ price: Double?) {
         let defaults = UserDefaults.standard

@@ -184,6 +184,16 @@
         }
       }
     },
+    "Based on %@ today" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bezogen auf %@ heute"
+          }
+        }
+      }
+    },
     "Connect Inverter" : {
       "localizations" : {
         "de" : {
@@ -460,16 +470,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bilanz"
-          }
-        }
-      }
-    },
-    "Impact since commissioning" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bilanz seit Inbetriebnahme"
           }
         }
       }
@@ -850,6 +850,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spitzenleistung"
+          }
+        }
+      }
+    },
+    "Period" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeitraum"
           }
         }
       }
@@ -1257,6 +1267,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heute"
+          }
+        }
+      }
+    },
+    "Total" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesamt"
           }
         }
       }

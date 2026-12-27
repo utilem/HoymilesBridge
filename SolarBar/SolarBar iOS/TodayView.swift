@@ -161,9 +161,10 @@ struct TodayView: View {
                 liveSection(live)
             }
             // Its footer names the lifetime yield, which then no longer needs a row of its own.
-            if let totalEnergyWh, totalEnergyWh > 0 {
-                ImpactSection(equivalents: EnergyEquivalents(kWh: Double(totalEnergyWh) / 1000))
-            }
+            ImpactSection(
+                todayKWh: Double(dailyEnergyWh) / 1000,
+                lifetimeKWh: totalEnergyWh.flatMap { $0 > 0 ? Double($0) / 1000 : nil }
+            )
             Section {
                 if let peak = samples.max(by: { $0.power < $1.power }) {
                     LabeledContent("Peak") {

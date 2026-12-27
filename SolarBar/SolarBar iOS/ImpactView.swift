@@ -7,6 +7,8 @@ private struct Equivalent: Identifiable {
     let id: String
     let systemImage: String
     let text: Text
+    /// The counted quantity; comparisons below 1 (e.g. 0.01 trees on a winter day) are left out.
+    let magnitude: Double
 
     /// The figures are rough, so two significant digits are enough: 43,160 becomes 43,000.
     static func approximate(_ value: Double) -> String {
@@ -16,22 +18,29 @@ private struct Equivalent: Identifiable {
     static func all(for equivalents: EnergyEquivalents) -> [Equivalent] {
         [
             Equivalent(id: "car", systemImage: "car.side",
-                       text: Text("\(approximate(equivalents.electricCarKilometres)) km by electric car")),
+                       text: Text("\(approximate(equivalents.electricCarKilometres)) km by electric car"),
+                       magnitude: equivalents.electricCarKilometres),
             Equivalent(id: "phone", systemImage: "iphone",
-                       text: Text("\(approximate(equivalents.phoneCharges)) iPhone charges")),
+                       text: Text("\(approximate(equivalents.phoneCharges)) iPhone charges"),
+                       magnitude: equivalents.phoneCharges),
             Equivalent(id: "laundry", systemImage: "washer",
-                       text: Text("\(approximate(equivalents.washingCycles)) loads of laundry at 40 °C")),
+                       text: Text("\(approximate(equivalents.washingCycles)) loads of laundry at 40 °C"),
+                       magnitude: equivalents.washingCycles),
             Equivalent(id: "kettle", systemImage: "cup.and.heat.waves",
-                       text: Text("\(approximate(equivalents.kettleLitres)) litres of water boiled")),
+                       text: Text("\(approximate(equivalents.kettleLitres)) litres of water boiled"),
+                       magnitude: equivalents.kettleLitres),
             Equivalent(id: "household", systemImage: "house",
-                       text: Text("\(equivalents.householdShare.formatted(.percent.precision(.fractionLength(0)))) of a two-person household's yearly use")),
+                       text: Text("\(equivalents.householdShare.formatted(.percent.precision(.fractionLength(0)))) of a two-person household's yearly use"),
+                       magnitude: equivalents.householdShare * 100),
             Equivalent(id: "trees", systemImage: "tree",
-                       text: Text("as much CO₂ as \(approximate(equivalents.treeYears)) trees bind in a year")),
+                       text: Text("as much CO₂ as \(approximate(equivalents.treeYears)) trees bind in a year"),
+                       magnitude: equivalents.treeYears),
         ]
+        .filter { $0.magnitude >= 1 }
     }
 }
 
-private var currencyCode: String { Locale.current.currency?.identifier ?? "EUR" }
+private var currencyCode: String { ElectricityPrice.currencyCode }
 
 /// Equivalent icons differ in width; a fixed frame keeps the texts aligned.
 private func equivalentLabel(_ equivalent: Equivalent) -> some View {
@@ -56,8 +65,7 @@ private struct ImpactFigures: View {
                        detail: Text("German electricity mix"))
                 if price > 0 {
                     figure(title: Text("Saved"), systemImage: "banknote.fill", color: .orange,
-                           value: equivalents.savings(pricePerKWh: price)
-                            .formatted(.currency(code: currencyCode).precision(.fractionLength(0))),
+                           value: ElectricityPrice.formatted(savings: equivalents.savings(pricePerKWh: price)),
                            detail: Text("at \(price.formatted(.currency(code: currencyCode).precision(.fractionLength(2...6))))/kWh"))
                 } else {
                     figure(title: Text("Saved"), systemImage: "banknote.fill", color: .orange,
@@ -84,38 +92,69 @@ private struct ImpactFigures: View {
     }
 }
 
+/// Which yield the impact figures are based on.
+enum ImpactScope: String {
+    case today, lifetime
+}
+
 /// Section for the Today view: the figures open `ImpactView`, tapping the comparison shows the next one.
 struct ImpactSection: View {
-    let equivalents: EnergyEquivalents
+    let todayKWh: Double
+    /// `nil` until the inverter reported its lifetime energy; only today is offered then.
+    let lifetimeKWh: Double?
+    @AppStorage("impactScope") private var storedScope = ImpactScope.lifetime
     @AppStorage(ElectricityPrice.key) private var price = 0.0
     @State private var shown = Int.random(in: 0..<6)
 
+    private var scope: ImpactScope { lifetimeKWh == nil ? .today : storedScope }
+
     var body: some View {
+        let equivalents = EnergyEquivalents(kWh: scope == .today ? todayKWh : lifetimeKWh ?? 0)
         let all = Equivalent.all(for: equivalents)
         Section {
             NavigationLink {
-                ImpactView(equivalents: equivalents)
+                ImpactView(equivalents: equivalents, scope: scope)
             } label: {
                 ImpactFigures(equivalents: equivalents, price: price)
                     .padding(.vertical, 4)
             }
-            Button {
-                withAnimation { shown += 1 }
-            } label: {
-                equivalentLabel(all[shown % all.count])
-                    .id(shown)
-                    .transition(.opacity)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(.rect)
+            if !all.isEmpty {
+                Button {
+                    withAnimation { shown += 1 }
+                } label: {
+                    equivalentLabel(all[shown % all.count])
+                        .id(shown)
+                        .transition(.opacity)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+                .accessibilityHint(Text("Shows the next comparison"))
             }
-            .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
-            .monospacedDigit()
-            .accessibilityHint(Text("Shows the next comparison"))
         } header: {
-            Text("Impact since commissioning")
+            HStack {
+                Text("Impact")
+                Spacer()
+                if lifetimeKWh != nil {
+                    Picker("Period", selection: $storedScope.animation()) {
+                        Text("Today").tag(ImpactScope.today)
+                        Text("Total").tag(ImpactScope.lifetime)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
+                }
+            }
+            .textCase(nil)
         } footer: {
-            Text("Based on \(SolarFormat.format(equivalents.kWh, digits: 1, unit: "kWh")) lifetime yield")
+            let energy = SolarFormat.format(equivalents.kWh, digits: scope == .today ? 2 : 1, unit: "kWh")
+            if scope == .today {
+                Text("Based on \(energy) today")
+            } else {
+                Text("Based on \(energy) lifetime yield")
+            }
         }
         .task {
             // The price may have been entered on another device.
@@ -124,9 +163,10 @@ struct ImpactSection: View {
     }
 }
 
-/// All comparisons of the lifetime yield, the electricity price and the sources.
+/// All comparisons of the chosen yield, the electricity price and the sources.
 struct ImpactView: View {
     let equivalents: EnergyEquivalents
+    let scope: ImpactScope
     @AppStorage(ElectricityPrice.key) private var price = 0.0
 
     var body: some View {
@@ -134,7 +174,8 @@ struct ImpactView: View {
             Section {
                 ImpactFigures(equivalents: equivalents, price: price)
                     .padding(.vertical, 4)
-                LabeledContent("Lifetime", value: SolarFormat.format(equivalents.kWh, digits: 1, unit: "kWh"))
+                LabeledContent(scope == .today ? "Today" : "Lifetime",
+                               value: SolarFormat.format(equivalents.kWh, digits: scope == .today ? 2 : 1, unit: "kWh"))
                     .monospacedDigit()
             }
             Section {

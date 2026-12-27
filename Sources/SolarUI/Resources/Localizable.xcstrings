@@ -52,6 +52,16 @@
         }
       }
     },
+    "CO₂ avoided" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CO₂ vermieden"
+          }
+        }
+      }
+    },
     "Daily average" : {
       "localizations" : {
         "de" : {
@@ -298,6 +308,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "PV %lld"
+          }
+        }
+      }
+    },
+    "Saved" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gespart"
           }
         }
       }
